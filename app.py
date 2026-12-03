@@ -380,6 +380,16 @@ def extract_foreman_name(raw_value):
     return "".join(cleaned.split())
 
 
+def extract_work_summary(description):
+    first_line = next((line.strip() for line in str(description or "").splitlines() if line.strip()), "")
+    if not first_line:
+        return ""
+    cleaned = re.sub(r"[.,，。;；:：\s（(]*(?:施工)?地點\s*[:：].*$", "", first_line)
+    cleaned = re.sub(r"\s*[:：]?\s*[（(]\s*(?:(?:施工)?地點\s*[:：]?|[^)）]*(?:[A-Z]\d{4}[A-Z]{2}\d{2}|#\d+|幹|分線)).*$", "", cleaned)
+    cleaned = re.sub(r"[\s.:：,，;；]+$", "", cleaned).strip()
+    return cleaned or first_line
+
+
 def validate_contractor_row(work_date, department, contractor, contract, crew):
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", work_date or ""):
         return False, f"預定施工日期「{work_date or '空白'}」格式無效"
@@ -468,7 +478,7 @@ def parse_excel_with_cleaning(payload):
             continue
         seen_jobs.add(dedup_key)
 
-        work_summary = next((line.strip() for line in description.splitlines() if line.strip()), "")
+        work_summary = extract_work_summary(description)
         jobs.append({
             "date": work_date,
             "department": department,
@@ -512,7 +522,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        if path in ("/", "/index.html"):
+        if path == "/":
+            return self._send(200, (ROOT / "attendance.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/index.html":
             return self._send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/coordinates.html":
             return self._send(200, (ROOT / "coordinates.html").read_bytes(), "text/html; charset=utf-8")

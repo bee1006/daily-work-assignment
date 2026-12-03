@@ -13,8 +13,8 @@
     .mark{height:40px;width:40px;border-radius:12px;background:#59c5b2;display:grid;place-items:center;color:#123344;font-weight:900;font-size:20px}
     .brand strong{display:block;font-size:18px;letter-spacing:.04em}
     .brand span{font-size:12px;color:#b8cbd4}
-    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:5px 12px;flex-wrap:wrap;max-width:680px}
-    .module-nav a,.module-nav span{font-size:11px;line-height:1.2;text-decoration:none;white-space:nowrap}
+    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;flex-wrap:wrap;max-width:900px}
+    .module-nav a,.module-nav span{font-size:15px;line-height:1.2;text-decoration:none;white-space:nowrap}
     .module-nav a{color:#dce9ed}
     .module-nav a:hover{color:#fff}
     .module-nav .current{font-weight:800;color:#6fe0c9}
@@ -63,7 +63,7 @@
     .preview-tabs{display:flex;gap:6px;flex-wrap:wrap}
     .date-tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:20px;padding:5px 12px;font:700 12px inherit;cursor:pointer}
     .date-tab.active{background:var(--teal);border-color:var(--teal);color:#fff}
-    .table-wrap{overflow:auto;max-height:420px}
+    .table-wrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:420px}
     table{width:100%;border-collapse:collapse;min-width:760px}
     th{text-align:left;background:#f8fafb;color:#526673;font-size:11px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
     td{padding:10px 14px;border-top:1px solid #edf1f3;font-size:12px;vertical-align:top;line-height:1.5}
@@ -87,10 +87,18 @@
       .acc-form{grid-template-columns:1fr 1fr}
       .acc-form button{grid-column:1 / -1}
     }
-    @media(max-width:560px){
-      header{align-items:flex-start;flex-direction:column;padding:16px 20px}
-      .module-nav{justify-content:flex-start;gap:8px 13px;max-width:100%}
-      main{padding:0 14px 40px;margin-top:18px}
+    @media(max-width:640px){
+      main{padding:0 12px 40px;margin-top:16px}
+      .card-head,.card-body{padding-left:14px;padding-right:14px}
+      .acc-form{grid-template-columns:1fr}
+      .acc-form input,.acc-form select{font-size:16px}
+      .preview-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;padding-bottom:2px}
+      .date-tab{flex:0 0 auto}
+    }
+    @media(max-height:540px) and (orientation:landscape){
+      .table-wrap{max-height:56vh}
+      .acc-form{grid-template-columns:repeat(3,1fr)}
+      .acc-form button{grid-column:auto}
     }
   </style>
 </head>
@@ -110,7 +118,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.3</span>
+      <span class="app-ver-badge">V3.4</span>
     </nav>
   </header>
 

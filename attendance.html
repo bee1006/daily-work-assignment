@@ -19,8 +19,8 @@
     .mark{height:40px;width:40px;border-radius:12px;background:#59c5b2;display:grid;place-items:center;color:#123344;font-weight:900;font-size:20px}
     .brand strong{display:block;font-size:18px;letter-spacing:.04em}
     .brand span{font-size:12px;color:#b8cbd4}
-    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:5px 12px;flex-wrap:wrap;max-width:660px}
-    .module-nav a,.module-nav span{font-size:11px;line-height:1.2;text-decoration:none;white-space:nowrap}
+    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;flex-wrap:wrap;max-width:900px}
+    .module-nav a,.module-nav span{font-size:15px;line-height:1.2;text-decoration:none;white-space:nowrap}
     .module-nav a{color:#dce9ed}
     .module-nav a:hover{color:#fff}
     .module-nav .current{font-weight:800;color:#6fe0c9}
@@ -177,7 +177,7 @@
     .roster-card-body{padding:16px 22px 22px}
     .roster-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
     .roster-toolbar span{font-size:12px;color:var(--muted)}
-    .roster-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+    .roster-table-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
     .roster-table{width:100%;min-width:540px;border-collapse:collapse}
     .roster-table th{text-align:left;background:#f8fafb;color:#71818a;font-size:11px;padding:10px 12px;font-weight:700}
     .roster-table td{border-top:1px solid #edf1f3;padding:8px 12px;font-size:12px;vertical-align:middle}
@@ -198,7 +198,7 @@
     .mg-night{background:#e0e7ff;color:#3730a3}
     .mg-acc{background:#ede9fe;color:#6d28d9}
     .mg-leave{background:#fee2e2;color:#b91c1c}
-    .month-grid-wrap{overflow:auto;padding:0 0 4px}
+    .month-grid-wrap{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 4px}
     .month-grid{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
     .month-grid th,.month-grid td{border-right:1px solid #edf1f3;border-bottom:1px solid #edf1f3;text-align:center;padding:4px 2px;min-width:30px;height:34px}
     .month-grid thead th{background:#f8fafb;color:#526673;font-weight:800;position:sticky;top:0;z-index:1}
@@ -215,8 +215,8 @@
     .month-grid .total-col.leave{color:#b91c1c}
 
     .foot{color:#84919a;text-align:center;font-size:11px;margin-top:20px}
-    .app-ver-badge{font-size:10px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 7px;border-radius:12px;letter-spacing:.04em}
-    .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:4px 9px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
+    .app-ver-badge{font-size:12px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 8px;border-radius:12px;letter-spacing:.04em}
+    .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:5px 11px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
     .module-nav a.nav-btn:hover,.nav-btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
     .cloud-dot{width:7px;height:7px;border-radius:50%;background:#9bb0b8;display:inline-block;transition:all .2s}
     .cloud-dot.connected{background:#38d39f;box-shadow:0 0 6px #38d39f}
@@ -228,13 +228,33 @@
       .cal-cell{min-height:82px;padding:5px}
       .staff-grid{grid-template-columns:1fr}
     }
-    @media(max-width:560px){
-      header{align-items:flex-start;flex-direction:column;padding-top:16px;padding-bottom:16px}
-      .module-nav{justify-content:flex-start;gap:8px 13px;max-width:100%}
-      .cal-grid-wrap{padding:10px}
-      .cal-days,.cal-weekdays{gap:4px}
-      .cal-cell{min-height:68px;border-radius:8px}
-      .cal-tag{font-size:9px;padding:1px 4px}
+    @media(max-width:640px){
+      main{padding:0 12px 40px;margin-top:16px}
+      .intro h1{font-size:22px}
+      .card-head,.detail-head{padding:12px 14px;gap:8px}
+      .cal-toolbar{width:100%;margin-left:0;justify-content:space-between}
+      .cal-title{min-width:0;flex:1;font-size:14px}
+      .legend,.month-grid-toolbar{padding:8px 14px;gap:10px;font-size:11px}
+      .cal-grid-wrap{padding:8px}
+      .cal-days,.cal-weekdays{gap:3px}
+      .cal-cell{min-height:64px;padding:4px 3px;border-radius:8px;gap:3px}
+      .cal-cell-top{flex-wrap:wrap;gap:1px}
+      .cal-day-num{font-size:12px}
+      .cal-count{font-size:9px}
+      .cal-tag{font-size:8.5px;padding:1px 3px}
+      .special-task-banner,.accept-sync-banner,.detail-notice{margin:10px 14px 0}
+      .staff-grid{padding:12px 14px 18px;grid-template-columns:1fr;gap:10px}
+      .month-grid .name-col{min-width:74px;padding:4px 8px;font-size:13px}
+      .modal-card{max-height:92vh;overflow-y:auto}
+    }
+    @media(max-height:540px) and (orientation:landscape){
+      .card-head,.detail-head{padding:10px 14px}
+      .cal-grid-wrap{padding:10px 14px 14px}
+      .cal-cell{min-height:66px;padding:5px 6px}
+      .staff-grid{padding:12px 14px 16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .month-grid th,.month-grid td{height:28px;padding:2px}
+      .modal-overlay{align-items:flex-start;overflow-y:auto;padding:8px 12px}
+      .modal-card{max-height:94vh;overflow-y:auto}
     }
   </style>
 </head>
@@ -254,7 +274,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.3</span>
+      <span class="app-ver-badge">V3.4</span>
     </nav>
   </header>
 
@@ -351,12 +371,12 @@
       <details class="roster-details" id="roster-details">
         <summary>
           <span class="num">4</span>
-          <span>人員名單異動管理（新增／移除／證照資格）</span>
+          <span>人員名單異動管理（新增／調走／證照資格）</span>
           <span class="summary-hint" id="roster-total-hint">點擊展開設定</span>
         </summary>
         <div class="roster-card-body">
           <div class="roster-toolbar">
-            <span>人員名單異動會同步更新至「派工任務」；移除同仁後將同時清除其出勤紀錄。</span>
+            <span>人員名單異動會同步更新至「派工任務」；設為「調走」後新日期不再顯示或排派，過去歷史出勤與派工姓名仍完整保留。</span>
             <button class="btn primary" id="add-staff-btn" type="button">＋ 新增同仁</button>
           </div>
           <div class="roster-table-wrap">
@@ -365,12 +385,13 @@
                 <tr>
                   <th>同仁姓名</th>
                   <th>監造人員證照（固定資格）</th>
-                  <th>順序與移除</th>
+                  <th>順序與調走</th>
                 </tr>
               </thead>
               <tbody id="roster-manage-rows"></tbody>
             </table>
           </div>
+          <div id="archived-roster-note" style="margin-top:10px;font-size:12px;color:var(--muted)" hidden></div>
         </div>
       </details>
     </section>
@@ -424,6 +445,7 @@
     const now = new Date();
     const state = {
       roster: [],
+      archivedRoster: [],
       daily: {},
       dayNotes: {},
       acceptanceByDate: {},
@@ -535,7 +557,11 @@
 
     function persistRoster() {
       try {
-        localStorage.setItem("dispatch-roster-v2", JSON.stringify({ roster: state.roster, daily: state.daily }));
+        localStorage.setItem("dispatch-roster-v2", JSON.stringify({
+          roster: state.roster,
+          archivedRoster: state.archivedRoster || [],
+          daily: state.daily
+        }));
       } catch (e) {
         console.warn("無法儲存出勤資料", e);
       }
@@ -576,10 +602,11 @@
       const map = {};
       const setDate = (date, entries) => {
         const day = {};
+        const allStaff = [...state.roster, ...(state.archivedRoster || [])];
         for (const { staffId, staffName, night, crew } of entries) {
           let id = staffId;
-          if (!state.roster.some(s => s.id === id) && staffName) {
-            id = state.roster.find(s => s.name === staffName)?.id || id;
+          if (!allStaff.some(s => s.id === id) && staffName) {
+            id = allStaff.find(s => s.name === staffName)?.id || id;
           }
           if (!id) continue;
           const cur = day[id] || (day[id] = { day: false, night: false, crews: [] });
@@ -716,7 +743,16 @@
       }
     }
 
+    function hasTransferredActivityOnDate(staff, dateStr) {
+      if (!staff || !dateStr) return false;
+      if (state.daily[dateStr] && state.daily[dateStr][staff.id]) return true;
+      if (getDispatchWork(dateStr)[staff.id]) return true;
+      if (getStaffAcceptanceRecords(staff.name, dateStr).length) return true;
+      return false;
+    }
+
     function canEditStaffRecord(staffId) {
+      if (!state.roster.some(s => s.id === staffId)) return false;
       if (window.AppCloud?.isAssistant()) return false;
       if (!window.AppCloud?.isRestrictedInspector()) return true;
       return staffId === window.AppCloud.getMyStaffId();
@@ -833,7 +869,27 @@
           }
         }
 
-        const knownNames = new Set(state.roster.map(s => s.name));
+        for (const staff of (state.archivedRoster || [])) {
+          if (!hasTransferredActivityOnDate(staff, dateStr)) continue;
+          const rec = getStaffDayRecord(staff, dateStr);
+          const tName = `${staff.name}（調走）`;
+          if (rec.nightShift) nights.push(tName);
+          if (rec.acceptanceConflict) {
+            leaves.push(tName);
+            conflicts.push({ name: tName, accRecords: rec.accRecords || [] });
+          } else if (!rec.attending && (!weekend || rec.note) && state.daily[dateStr]?.[staff.id]) {
+            leaves.push(tName);
+          } else if (rec.statusType === "overtime" || (weekend && rec.attending && rec.statusType !== "overtime_acceptance")) {
+            overtimes.push(tName);
+          } else if (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance") {
+            if (rec.statusType === "overtime_acceptance") overtimes.push(tName);
+            acceptances.push({ name: tName, accRecords: rec.accRecords || [] });
+          } else if (rec.noncritical && !staff.defaultNoncritical && rec.attending) {
+            acceptances.push({ name: tName, accRecords: rec.accRecords || [] });
+          }
+        }
+
+        const knownNames = new Set([...state.roster, ...(state.archivedRoster || [])].map(s => s.name));
         const extraAccMap = new Map();
         for (const r of getDateAcceptanceRecords(dateStr)) {
           const name = String(r.staff || "").trim();
@@ -895,7 +951,13 @@
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
       $("month-grid-title").textContent = `同仁每月出勤一覽（民國 ${y - 1911} 年 ${m + 1} 月）`;
-      if (!state.roster.length) {
+      const activeArchived = (state.archivedRoster || []).filter(staff => {
+        for (let d = 1; d <= daysInMonth; d++) {
+          if (hasTransferredActivityOnDate(staff, formatDate(y, m, d))) return true;
+        }
+        return false;
+      });
+      if (!state.roster.length && !activeArchived.length) {
         wrap.innerHTML = `<div style="padding:18px 22px;color:var(--muted)">尚無人員名單</div>`;
         return;
       }
@@ -905,9 +967,12 @@
         dates.push({ d, dateStr, weekend: isWeekend(dateStr), wd: weekdays[new Date(y, m, d).getDay()], holiday: getHolidayName(dateStr) });
       }
       const head = `<tr><th class="name-col">人員姓名</th>${dates.map(x => `<th class="${x.weekend ? "wk" : ""}" title="${esc(x.holiday || "")}">${x.d}<span class="wd">${x.wd}</span></th>`).join("")}<th class="total-col ot">加班</th><th class="total-col night">夜班</th><th class="total-col acc">驗收</th><th class="total-col leave">休假</th></tr>`;
-      const body = state.roster.map(staff => {
+      const renderGridRow = (staff, transferred) => {
         let ot = 0, night = 0, acc = 0, leave = 0;
         const cells = dates.map(x => {
+          if (transferred && !hasTransferredActivityOnDate(staff, x.dateStr)) {
+            return `<td class="day-cell${x.weekend ? " wk" : ""}"></td>`;
+          }
           const rec = getStaffDayRecord(staff, x.dateStr);
           const codes = [];
           const titles = [];
@@ -915,13 +980,17 @@
           if (rec.nightShift) { codes.push(`<span class="mg-code mg-night">夜</span>`); titles.push("夜班"); night++; }
           const isAcc = rec.attending && (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance" || (rec.noncritical && !staff.defaultNoncritical));
           if (isAcc) { codes.push(`<span class="mg-code mg-acc">驗</span>`); titles.push("驗收"); acc++; }
-          if (!rec.attending && !x.weekend) { codes.push(`<span class="mg-code mg-leave">休</span>`); titles.push("休假"); leave++; }
+          if (!rec.attending && !x.weekend && (!transferred || state.daily[x.dateStr]?.[staff.id])) { codes.push(`<span class="mg-code mg-leave">休</span>`); titles.push("休假"); leave++; }
           if (rec.dispatch?.crews?.length) titles.push(`派工：${rec.dispatch.crews.join("、")}`);
           if (rec.note) titles.push(`備註：${rec.note}`);
           return `<td class="day-cell${x.weekend ? " wk" : ""}" title="${esc(`${x.dateStr} ${titles.join("／")}`)}"><span class="codes">${codes.join("")}</span></td>`;
         }).join("");
-        return `<tr><td class="name-col">${esc(staff.name)}</td>${cells}<td class="total-col ot">${ot || ""}</td><td class="total-col night">${night || ""}</td><td class="total-col acc">${acc || ""}</td><td class="total-col leave">${leave || ""}</td></tr>`;
-      }).join("");
+        const nameCell = transferred
+          ? `<td class="name-col" style="color:var(--muted)">${esc(staff.name)}<span style="font-size:10px;margin-left:3px">（調走）</span></td>`
+          : `<td class="name-col">${esc(staff.name)}</td>`;
+        return `<tr>${nameCell}${cells}<td class="total-col ot">${ot || ""}</td><td class="total-col night">${night || ""}</td><td class="total-col acc">${acc || ""}</td><td class="total-col leave">${leave || ""}</td></tr>`;
+      };
+      const body = state.roster.map(s => renderGridRow(s, false)).join("") + activeArchived.map(s => renderGridRow(s, true)).join("");
       wrap.innerHTML = `<table class="month-grid"><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
 
@@ -960,11 +1029,13 @@
       }
 
       let attendingCount = 0, leaveCount = 0, noncriticalCount = 0;
-      const cardsHtml = state.roster.map(staff => {
+      const renderStaffCard = (staff, transferred = false) => {
         const rec = getStaffDayRecord(staff, dateStr);
-        if (rec.attending) attendingCount++;
-        else leaveCount++;
-        if (rec.attending && rec.noncritical) noncriticalCount++;
+        if (!transferred) {
+          if (rec.attending) attendingCount++;
+          else leaveCount++;
+          if (rec.attending && rec.noncritical) noncriticalCount++;
+        }
 
         const isLeave = !rec.attending;
         const isOvertime = rec.attending && (rec.statusType === "overtime" || rec.statusType === "overtime_acceptance" || weekend);
@@ -982,7 +1053,9 @@
         const canEdit = canEditStaffRecord(staff.id);
         const cardExtraClass = (isLeave ? " is-leave" : isAccept ? " is-accept" : isOvertime ? " is-overtime" : "") + (canEdit ? "" : " is-locked");
         const disAttr = canEdit ? "" : " disabled";
-        const selfBadge = (restricted && staff.id === myStaffId && !window.AppCloud?.isAssistant()) ? `<span class="qual-tag" style="background:#dbeafe;color:#1e40af">本人可編輯</span>` : (!canEdit ? `<span style="font-size:10px;color:var(--muted)">（唯讀）</span>` : "");
+        const selfBadge = transferred
+          ? `<span class="qual-tag" style="background:#f3f4f6;color:#6b7280">調走・歷史保留</span>`
+          : ((restricted && staff.id === myStaffId && !window.AppCloud?.isAssistant()) ? `<span class="qual-tag" style="background:#dbeafe;color:#1e40af">本人可編輯</span>` : (!canEdit ? `<span style="font-size:10px;color:var(--muted)">（唯讀）</span>` : ""));
         const srcBadge = (rec.fromAcceptanceRecord ? `<span class="accept-src-tag">來自驗收資料</span>` : "")
           + (rec.fromDispatch ? `<span class="dispatch-src-tag" title="${esc((rec.dispatch?.crews || []).join("、"))}">來自派工</span>` : "")
           + (rec.nightShift ? `<span class="night-src-tag" title="${esc((rec.dispatch?.crews || []).join("、"))}">🌙 夜班</span>` : "");
@@ -1025,7 +1098,9 @@
             ${accDetailHtml}
           </article>
         `;
-      }).join("");
+      };
+      const cardsHtml = state.roster.map(staff => renderStaffCard(staff, false)).join("")
+        + (state.archivedRoster || []).filter(s => hasTransferredActivityOnDate(s, dateStr)).map(s => renderStaffCard(s, true)).join("");
 
       $("stat-attending").textContent = `出勤 ${attendingCount} 人`;
       $("stat-leave").textContent = `休假 ${leaveCount} 人`;
@@ -1078,15 +1153,18 @@
         const saved = JSON.parse(localStorage.getItem("dispatch-roster-v2") || "null");
         if (saved?.roster?.length) {
           state.roster = saved.roster.map(s => ({ ...s, defaultAttending: true, defaultNoncritical: s.id === "staff-1" }));
+          state.archivedRoster = Array.isArray(saved.archivedRoster) ? saved.archivedRoster : [];
           state.daily = saved.daily || {};
         } else {
           const response = await fetch("/api/roster");
           const initial = await response.json();
           state.roster = initial.map((s, i) => ({ ...s, id: `staff-${i + 1}`, defaultAttending: true, defaultNoncritical: i === 0 }));
+          state.archivedRoster = [];
           state.daily = {};
         }
       } catch (e) {
         state.roster = FALLBACK_ROSTER;
+        state.archivedRoster = [];
         state.daily = {};
       }
       try {
@@ -1124,11 +1202,21 @@
             <div class="roster-actions">
               <button type="button" data-rm-action="up" data-id="${esc(staff.id)}" ${idx === 0 ? "disabled" : ""}>↑ 上移</button>
               <button type="button" data-rm-action="down" data-id="${esc(staff.id)}" ${idx === state.roster.length - 1 ? "disabled" : ""}>↓ 下移</button>
-              <button type="button" class="del-btn" data-rm-action="delete" data-id="${esc(staff.id)}">移除</button>
+              <button type="button" class="del-btn" data-rm-action="delete" data-id="${esc(staff.id)}">調走</button>
             </div>
           </td>
         </tr>
       `).join("");
+      const archNote = $("archived-roster-note");
+      if (archNote) {
+        if (state.archivedRoster?.length) {
+          archNote.hidden = false;
+          archNote.textContent = `📦 已調走封存人員（歷史紀錄保留）：${state.archivedRoster.map(s => `${s.name}（調走）`).join("、")}`;
+        } else {
+          archNote.hidden = true;
+          archNote.textContent = "";
+        }
+      }
     }
 
     // 事件監聽
@@ -1291,12 +1379,12 @@
       if (idx < 0) return;
       const action = btn.dataset.rmAction;
       if (action === "delete") {
-        if (!confirm(`確定要移除「${state.roster[idx].name}」嗎？此動作會同步移除該員在派工任務的名單與出勤紀錄。`)) return;
-        const removedId = state.roster[idx].id;
-        state.roster.splice(idx, 1);
-        for (const day of Object.values(state.daily)) {
-          delete day[removedId];
-        }
+        if (!confirm(`確定要將「${state.roster[idx].name}」設為「調走」嗎？\n設為調走後，新日期將不再顯示與排派此人，但過去的出勤、派工與每日工作紀錄仍會保留其姓名（標示「調走」）。`)) return;
+        const [removedStaff] = state.roster.splice(idx, 1);
+        state.archivedRoster = [
+          ...(state.archivedRoster || []).filter(s => s.id !== removedStaff.id),
+          { ...removedStaff, active: false }
+        ];
       } else {
         const to = action === "up" ? idx - 1 : idx + 1;
         if (to < 0 || to >= state.roster.length) return;
@@ -1375,6 +1463,7 @@
         const saved = JSON.parse(localStorage.getItem("dispatch-roster-v2") || "null");
         if (saved?.roster?.length) {
           state.roster = saved.roster.map(s => ({ ...s, defaultAttending: true, defaultNoncritical: s.id === "staff-1" }));
+          state.archivedRoster = Array.isArray(saved.archivedRoster) ? saved.archivedRoster : [];
           state.daily = saved.daily || {};
         }
         state.dayNotes = JSON.parse(localStorage.getItem("dispatch-day-notes-v1") || "{}") || {};

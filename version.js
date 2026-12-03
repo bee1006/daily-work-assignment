@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.3";
+  window.APP_VERSION = "V3.4";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -56,10 +56,22 @@
     return rank < 10 ? "A" : rank < 13 ? "B" : "C";
   };
 
-  function buildDailyWorkItemsFromPayload(payload, fallbackRoster) {
+  function cleanWorkSummary(rawText) {
+    const firstLine = String(rawText || "").split(/\r?\n/).map(s => s.trim()).find(Boolean) || "";
+    if (!firstLine) return "";
+    let cleaned = firstLine.replace(/[.,，。;；:：\s（(]*(?:施工)?地點\s*[:：].*$/u, "");
+    cleaned = cleaned.replace(/\s*[:：]?\s*[（(]\s*(?:(?:施工)?地點\s*[:：]?|[^)）]*(?:[A-Z]\d{4}[A-Z]{2}\d{2}|#\d+|幹|分線)).*$/u, "");
+    cleaned = cleaned.replace(/[\s.:：,，;；]+$/u, "").trim();
+    return cleaned || firstLine;
+  }
+
+  function buildDailyWorkItemsFromPayload(payload, fallbackRoster, fallbackArchivedRoster) {
     const jobs = payload?.jobs || [];
     const assignments = payload?.assignments || {};
     const roster = (payload?.roster && payload.roster.length) ? payload.roster : (fallbackRoster || []);
+    const archivedRoster = Array.isArray(fallbackArchivedRoster)
+      ? fallbackArchivedRoster
+      : (loadJson("dispatch-roster-v2", { archivedRoster: [] }).archivedRoster || []);
     const groups = new Map();
     for (const job of jobs) {
       const key = `${job.contract}|||${job.crew}`;
@@ -70,18 +82,24 @@
     return teams.map((team, idx) => {
       const key = `${team.contract}|||${team.crew}`;
       const saved = assignments[key] || {};
-      const staff = roster.find(p => p.id === saved.staffId) || null;
+      const activeStaff = saved.staffId ? (roster.find(p => p.id === saved.staffId) || null) : null;
+      const archivedStaff = (!activeStaff && saved.staffId) ? (archivedRoster.find(p => p.id === saved.staffId) || null) : null;
+      const resolvedName = activeStaff
+        ? activeStaff.name
+        : (archivedStaff ? archivedStaff.name : (saved.staffId ? (saved.staffName || null) : null));
       return {
         order: idx + 1,
         category: workCategory(team.contract),
         contract: team.contract,
         crew: team.crew,
-        staffId: staff ? staff.id : (saved.staffId || null),
-        staffName: staff ? staff.name : null,
+        staffId: activeStaff ? activeStaff.id : (saved.staffId || null),
+        staffName: resolvedName,
+        staffTransferred: Boolean(!activeStaff && saved.staffId && (archivedStaff || saved.staffName)),
         manual: !!saved.manual,
         times: [...new Set(team.jobs.map(j => j.time).filter(Boolean))],
         foremen: [...new Set(team.jobs.map(j => String(j.foreman || "").replace(/[A-Za-z0-9+\-()（）\[\]【】:：/／,，;；.。*#\s]+/g, "").trim()).filter(Boolean))],
-        descriptions: [...new Set(team.jobs.map(j => j.workSummary || (j.description || "").split(/\r?\n/)[0]).filter(Boolean))],
+        descriptions: [...new Set(team.jobs.map(j => cleanWorkSummary(j.workSummary || j.description)).filter(Boolean))],
+        fullDescriptions: [...new Set(team.jobs.map(j => String(j.description || j.workSummary || "").trim()).filter(Boolean))],
         locations: [...new Set(team.jobs.map(j => j.location).filter(Boolean))],
         jobCount: team.jobs.length
       };
@@ -204,19 +222,22 @@
       const style = document.createElement("style");
       style.id = "app-cloud-shared-style";
       style.textContent = `
-        .app-ver-badge{font-size:10px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 7px;border-radius:12px;letter-spacing:.04em}
-        .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:4px 9px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
+        .module-nav{max-width:900px;gap:6px 14px}
+        .module-nav a,.module-nav>span:not(.app-ver-badge){font-size:15px}
+        .app-ver-badge,.module-nav span.app-ver-badge{font-size:12px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 8px;border-radius:12px;letter-spacing:.04em}
+        .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:5px 11px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
+        .nav-btn .nav-history-label{font-size:14px}
         .module-nav a.nav-btn:hover,.nav-btn:hover{background:#087f78;border-color:#087f78;color:#fff}
         .cloud-dot{width:7px;height:7px;border-radius:50%;background:#9bb0b8;display:inline-block;transition:all .2s}
         .cloud-dot.connected{background:#38d39f;box-shadow:0 0 6px #38d39f}
-        .role-pill-nav{font-size:10px;font-weight:800;padding:2px 6px;border-radius:10px;background:rgba(255,255,255,0.16);color:#e2f6f3}
+        .role-pill-nav,.module-nav span.role-pill-nav{font-size:12px;font-weight:800;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,0.16);color:#e2f6f3}
         .role-pill-nav.admin{background:#fef3c7;color:#92400e}
         .role-pill-nav.inspector{background:#dbeafe;color:#1e40af}
         .role-pill-nav.assistant{background:#fef3c7;color:#78350f}
         .role-pill-nav.pending-alert{background:#fee2e2;color:#b91c1c;margin-left:3px}
         body.ac-gate-locked{overflow:hidden}
         body.ac-gate-locked > *:not(#app-login-gate){visibility:hidden}
-        .ac-login-gate{position:fixed;inset:0;z-index:20000;background:linear-gradient(145deg,#0f293c 0%,#17364c 55%,#0b4f53 100%);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+        .ac-login-gate{position:fixed;inset:0;z-index:20000;background:linear-gradient(145deg,#0f293c 0%,#17364c 55%,#0b4f53 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
         .ac-login-gate[hidden]{display:none!important}
         .ac-gate-card{background:#fff;border-radius:18px;box-shadow:0 28px 60px rgba(0,0,0,0.38);width:100%;max-width:440px;padding:28px 26px;border:1px solid rgba(255,255,255,0.2);color:#172a3a}
         .ac-gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
@@ -237,7 +258,7 @@
         .ac-pending-acct{background:#fff;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;font-size:12px;color:#17364c;margin-bottom:8px;word-break:break-all}
         .ac-pending-desc{margin:0;font-size:12px;color:#78350f;line-height:1.6}
         .ac-pending-actions{display:flex;flex-direction:column;gap:8px}
-        .ac-modal-overlay{position:fixed;inset:0;background:rgba(18,40,56,0.6);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+        .ac-modal-overlay{position:fixed;inset:0;background:rgba(18,40,56,0.6);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
         .ac-modal-overlay[hidden]{display:none!important}
         .ac-modal-card{background:#fff;border-radius:16px;box-shadow:0 24px 48px rgba(0,0,0,0.25);width:100%;max-width:720px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dce5e9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
         .ac-modal-head{padding:16px 20px;background:#17364c;color:#fff;display:flex;align-items:center;justify-content:space-between}
@@ -292,6 +313,44 @@
         .ac-notice{font-size:11px;color:#526673;line-height:1.5;background:#f4f8f9;padding:9px 12px;border-radius:8px}
         .rbac-banner{margin:0 0 16px;padding:11px 16px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
         .rbac-banner[hidden]{display:none}
+        @media (max-width:640px){
+          header{padding:12px 14px!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+          .module-nav{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:flex-start!important;width:100%!important;max-width:100%!important;gap:10px!important;padding-bottom:2px}
+          .module-nav::-webkit-scrollbar{display:none}
+          .module-nav>.muted{display:none!important}
+          .module-nav a{font-size:14px!important;padding:3px 0}
+          .module-nav a.nav-btn,.nav-btn{font-size:13px!important;padding:5px 10px!important;flex:0 0 auto}
+          .ac-gate-card{padding:22px 18px;border-radius:14px}
+          .ac-gate-field input,.ac-auth-row input,.ac-auth-row select{font-size:16px}
+          .ac-modal-overlay{padding:10px}
+          .ac-modal-card{max-height:92vh;border-radius:14px}
+          .ac-modal-head{padding:13px 16px}
+          .ac-modal-body{padding:14px 15px}
+          .ac-history-item{flex-direction:column;align-items:stretch}
+        }
+        @media (max-height:540px) and (orientation:landscape){
+          header{padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))!important;flex-direction:row!important;align-items:center!important;gap:10px!important}
+          .brand .mark{width:32px;height:32px;font-size:16px;border-radius:9px}
+          .brand strong{font-size:15px}
+          .brand span{display:none}
+          .module-nav{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:flex-end;gap:10px!important;flex:1;min-width:0;max-width:none!important}
+          .module-nav::-webkit-scrollbar{display:none}
+          .module-nav>.muted{display:none!important}
+          .module-nav a{font-size:13.5px!important}
+          .module-nav a.nav-btn,.nav-btn{font-size:12.5px!important;padding:4px 9px!important;flex:0 0 auto}
+          main{margin-top:12px!important;padding-bottom:28px!important;padding-left:max(14px,env(safe-area-inset-left))!important;padding-right:max(14px,env(safe-area-inset-right))!important}
+          .intro{margin-bottom:10px!important}
+          .intro .eyebrow{display:none}
+          .intro h1{font-size:20px!important;margin:2px 0!important}
+          .ac-login-gate{align-items:flex-start;padding:10px 16px}
+          .ac-gate-card{padding:16px 20px;margin:0 auto}
+          .ac-gate-brand{margin-bottom:10px}
+          .ac-gate-foot{margin-top:8px;padding:7px 10px}
+          .ac-modal-overlay{align-items:flex-start;padding:8px 12px}
+          .ac-modal-card{max-height:94vh}
+          .ac-modal-head{padding:10px 16px}
+          .ac-modal-body{padding:12px 16px;gap:10px}
+        }
       `;
       document.head.appendChild(style);
     }
@@ -503,8 +562,17 @@
     }
   }
 
-  function buildStaffOptionsHtml(roster, selectedId, emptyLabel = "-- 未綁定姓名 --") {
+  function buildStaffOptionsHtml(roster, selectedId, emptyLabel = "-- 未綁定姓名 --", archivedRoster = [], fallbackName = "") {
+    let archivedOpt = "";
+    if (selectedId && !roster.some(s => s.id === selectedId)) {
+      const archived = (archivedRoster || []).find(s => s.id === selectedId);
+      const labelName = archived ? archived.name : fallbackName;
+      if (labelName) {
+        archivedOpt = `<option value="${esc(selectedId)}" selected disabled>${esc(labelName)}（調走）</option>`;
+      }
+    }
     return `<option value="">${esc(emptyLabel)}</option>` +
+      archivedOpt +
       roster.map(s => `<option value="${esc(s.id)}"${s.id === selectedId ? " selected" : ""}>${esc(s.name)}</option>`).join("");
   }
 
@@ -521,8 +589,9 @@
   }
 
   function populateBindSelect() {
-    const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
+    const rosterData = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [] });
     const roster = rosterData.roster || [];
+    const archivedRoster = rosterData.archivedRoster || [];
     const myId = getMyStaffId();
     const bindSel = document.getElementById("ac-bind-staff");
     if (bindSel) bindSel.innerHTML = buildStaffOptionsHtml(roster, myId, "-- 請選擇您的姓名 --");
@@ -741,8 +810,7 @@
     const [rosterRes, attRes, notesRes, accRes] = await Promise.all([
       cloudState.supabase
         .from("staff_roster")
-        .select("id,name,supervisor,default_attending,default_noncritical,sort_order")
-        .eq("active", true)
+        .select("id,name,supervisor,default_attending,default_noncritical,sort_order,active")
         .order("sort_order", { ascending: true }),
       cloudState.supabase
         .from("attendance_records")
@@ -766,18 +834,22 @@
     const localRosterWrap = loadJson("dispatch-roster-v2", { roster: [], daily: {} });
     const localDayNotes = loadJson("dispatch-day-notes-v1", {});
 
-    let cloudRoster = (rosterRes.data || []).map(r => ({
+    const allRosterRows = rosterRes.data || [];
+    const mapRosterRow = r => ({
       id: r.id,
       name: r.name,
       supervisor: !!r.supervisor,
       attending: !!r.default_attending,
       noncritical: !!r.default_noncritical,
       defaultAttending: !!r.default_attending,
-      defaultNoncritical: !!r.default_noncritical
-    }));
+      defaultNoncritical: !!r.default_noncritical,
+      active: r.active !== false
+    });
+    let cloudRoster = allRosterRows.filter(r => r.active !== false).map(mapRosterRow);
+    const cloudArchivedRoster = allRosterRows.filter(r => r.active === false).map(mapRosterRow);
 
     // 若管理員首次連線且雲端尚無人員名單，將本機資料初始化至雲端
-    if (isAdmin() && !cloudRoster.length && localRosterWrap.roster?.length) {
+    if (isAdmin() && !allRosterRows.length && localRosterWrap.roster?.length) {
       await pushTeamStateRoster(localRosterWrap.roster);
       cloudRoster = localRosterWrap.roster;
     }
@@ -803,12 +875,13 @@
     }
 
     let changed = false;
-    const nextRoster = cloudRoster.length ? cloudRoster : (localRosterWrap.roster || []);
+    const nextRoster = allRosterRows.length ? cloudRoster : (localRosterWrap.roster || []);
+    const nextArchivedRoster = allRosterRows.length ? cloudArchivedRoster : (localRosterWrap.archivedRoster || []);
     const nextDaily = Object.keys(cloudDaily).length
       ? { ...(localRosterWrap.daily || {}), ...cloudDaily }
       : (localRosterWrap.daily || {});
-    if (cloudRoster.length || Object.keys(cloudDaily).length) {
-      saveJson("dispatch-roster-v2", { roster: nextRoster, daily: nextDaily });
+    if (allRosterRows.length || Object.keys(cloudDaily).length) {
+      saveJson("dispatch-roster-v2", { roster: nextRoster, archivedRoster: nextArchivedRoster, daily: nextDaily });
       changed = true;
     }
     if ((notesRes.data || []).length || Object.keys(cloudDayNotes).length) {
@@ -1211,8 +1284,9 @@
       .in("work_date", dates);
     const dispByDate = new Map((existingDispatches || []).map(r => [r.work_date, r]));
 
-    const rosterWrap = loadJson("dispatch-roster-v2", { roster: [], daily: {} });
+    const rosterWrap = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
     const localRoster = rosterWrap.roster || [];
+    const localArchivedRoster = rosterWrap.archivedRoster || [];
     const allDailyWork = loadJson("dispatch-daily-work-v1", {});
     const allCache = loadJson("dispatch-session-cache-v1", {});
 
@@ -1224,7 +1298,7 @@
         filename: row.filename,
         firstStaff: disp?.first_staff || "",
         updatedAt: nowIso,
-        items: buildDailyWorkItemsFromPayload({ jobs: row.jobs, assignments }, localRoster)
+        items: buildDailyWorkItemsFromPayload({ jobs: row.jobs, assignments }, localRoster, localArchivedRoster)
       };
       allCache[row.work_date] = {
         date: row.work_date,
@@ -1419,23 +1493,26 @@
       return null;
     }
 
-    const existingRosterWrap = loadJson("dispatch-roster-v2", { roster: [], daily: {} });
+    const existingRosterWrap = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
     let mergedRoster = existingRosterWrap.roster || [];
+    let mergedArchivedRoster = existingRosterWrap.archivedRoster || [];
     if (!mergedRoster.length) {
       const { data: rosterRows } = await cloudState.supabase
         .from("staff_roster")
-        .select("id,name,supervisor,default_attending,default_noncritical,sort_order")
-        .eq("active", true)
+        .select("id,name,supervisor,default_attending,default_noncritical,sort_order,active")
         .order("sort_order", { ascending: true });
-      mergedRoster = (rosterRows || []).map(r => ({
+      const mapRow = r => ({
         id: r.id,
         name: r.name,
         supervisor: !!r.supervisor,
         attending: !!r.default_attending,
         noncritical: !!r.default_noncritical,
         defaultAttending: !!r.default_attending,
-        defaultNoncritical: !!r.default_noncritical
-      }));
+        defaultNoncritical: !!r.default_noncritical,
+        active: r.active !== false
+      });
+      mergedRoster = (rosterRows || []).filter(r => r.active !== false).map(mapRow);
+      mergedArchivedRoster = (rosterRows || []).filter(r => r.active === false).map(mapRow);
     }
 
     const mergedDaily = { ...(existingRosterWrap.daily || {}) };
@@ -1451,7 +1528,7 @@
       }
       mergedDaily[workDate] = dayAtt;
     }
-    saveJson("dispatch-roster-v2", { roster: mergedRoster, daily: mergedDaily });
+    saveJson("dispatch-roster-v2", { roster: mergedRoster, archivedRoster: mergedArchivedRoster, daily: mergedDaily });
 
     const existingManual = loadJson("dispatch-manual-v1", {});
     existingManual[workDate] = dispatch?.manual_assignments || {};
@@ -1499,7 +1576,7 @@
         filename: payloadShape.filename,
         firstStaff: dispatch?.first_staff || "",
         updatedAt: mergedUpdatedAt,
-        items: buildDailyWorkItemsFromPayload(payloadShape, mergedRoster)
+        items: buildDailyWorkItemsFromPayload(payloadShape, mergedRoster, mergedArchivedRoster)
       };
       saveJson("dispatch-daily-work-v1", allDailyWork);
 
@@ -1556,8 +1633,9 @@
       return;
     }
 
-    const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
+    const rosterData = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [] });
     const roster = rosterData.roster || [];
+    const archivedRoster = rosterData.archivedRoster || [];
     const allUsers = usersRes.data || [];
     const pendingUsers = allUsers.filter(u => !u.approved);
     const activeUsers = allUsers.filter(u => !!u.approved);
@@ -1649,7 +1727,7 @@
               <option value="admin"${currentSubRole === "admin" ? " selected" : ""}>管理員</option>
             </select>
             <select data-user-staff="${esc(u.user_id)}"${currentSubRole === "assistant" ? " disabled" : ""}>
-              ${buildStaffOptionsHtml(roster, u.staff_id)}
+              ${buildStaffOptionsHtml(roster, u.staff_id, "-- 未綁定姓名 --", archivedRoster, u.staff_name || "")}
             </select>
             ${resetPwBtn}${revokeBtn}
           </div>
@@ -1898,16 +1976,18 @@
 
     cloudState.user = res.data.user;
     if (document.getElementById(passwordInputId)) document.getElementById(passwordInputId).value = "";
-    await onSessionEstablished();
+    await onSessionEstablished({ isFreshLogin: true });
   }
 
   async function handleMicrosoftLogin() {
     if (!cloudState.supabase) { setAuthMsg("Supabase 尚未初始化", true); return; }
     setAuthMsg("正在前往公司 Microsoft 登入畫面…");
+    try { localStorage.setItem("dispatch-post-login-redirect", "1"); } catch (_) {}
     const hostOrigin = (window.location.hostname === "0.0.0.0" || window.location.hostname === "127.0.0.1")
       ? `${window.location.protocol}//localhost${window.location.port ? ":" + window.location.port : ""}`
       : window.location.origin;
-    const redirectTo = hostOrigin + window.location.pathname;
+    const baseDir = String(window.location.pathname || "/").replace(/[^/]*$/, "");
+    const redirectTo = `${hostOrigin}${baseDir || "/"}attendance.html`;
     const { error } = await cloudState.supabase.auth.signInWithOAuth({
       provider: "azure",
       options: {
@@ -1916,11 +1996,15 @@
         queryParams: { prompt: "select_account" }
       }
     });
-    if (error) setAuthMsg(`Microsoft 登入失敗：${error.message}`, true);
+    if (error) {
+      try { localStorage.removeItem("dispatch-post-login-redirect"); } catch (_) {}
+      setAuthMsg(`Microsoft 登入失敗：${error.message}`, true);
+    }
   }
 
   async function handleLogout() {
     if (!cloudState.supabase) return;
+    try { localStorage.removeItem("dispatch-post-login-redirect"); } catch (_) {}
     const { error } = await cloudState.supabase.auth.signOut();
     if (error) { setAuthMsg(`登出失敗：${error.message}`, true); return; }
     cloudState.user = null;
@@ -1939,7 +2023,7 @@
     const btn = document.getElementById("ac-gate-recheck-btn");
     if (btn) btn.disabled = true;
     setAuthMsg("正在檢查管理員開通狀態…");
-    await onSessionEstablished();
+    await onSessionEstablished({ isFreshLogin: true });
     if (btn) btn.disabled = false;
     if (isPendingApproval()) {
       setAuthMsg("目前仍為待審核狀態，請確認管理員已於「帳號管理」點擊核准開通。", true);
@@ -1984,11 +2068,31 @@
       const inp = document.getElementById(id);
       if (inp) inp.value = "";
     }
-    await onSessionEstablished();
+    await onSessionEstablished({ isFreshLogin: true });
     return { error: null };
   }
 
-  async function onSessionEstablished() {
+  function getRoleLandingFile() {
+    return isAssistant() ? "upload.html" : "attendance.html";
+  }
+
+  function redirectToRoleHomeIfNeeded({ isFreshLogin = false } = {}) {
+    const targetFile = getRoleLandingFile();
+    const curPath = String(location.pathname || "");
+    const isBareRoot = curPath === "" || curPath.endsWith("/");
+    const alreadyOnTarget = curPath === targetFile || curPath.endsWith("/" + targetFile);
+    if (!isFreshLogin && !isBareRoot) return false;
+    if (isBareRoot && !isFreshLogin && !isAssistant() && document.getElementById("cal-days")) {
+      return false;
+    }
+    if (alreadyOnTarget) return false;
+    const baseDir = curPath.replace(/[^/]*$/, "");
+    location.href = `${baseDir || "/"}${targetFile}`;
+    return true;
+  }
+
+  async function onSessionEstablished(options = {}) {
+    const { isFreshLogin = false } = options;
     await syncUserProfile();
     if (!isApproved()) {
       cloudState.historyRows = [];
@@ -2009,11 +2113,13 @@
       notifyListeners("must_change_password");
       return false;
     }
+    try { localStorage.removeItem("dispatch-post-login-redirect"); } catch (_) {}
     await pullTeamState();
     if (isAdmin()) await refreshAdminUsersList();
     updateHeaderAndModalUI();
     await refreshCloudHistory();
     notifyListeners("login");
+    redirectToRoleHomeIfNeeded({ isFreshLogin });
     return true;
   }
 
@@ -2060,12 +2166,15 @@
     }
 
     cloudState.user = data.session?.user || null;
-    if (cloudState.user && (location.hash.includes("access_token=") || location.search.includes("code="))) {
+    const isOAuthCallback = location.hash.includes("access_token=") || location.search.includes("code=");
+    let pendingPostLogin = false;
+    try { pendingPostLogin = localStorage.getItem("dispatch-post-login-redirect") === "1"; } catch (_) {}
+    if (cloudState.user && isOAuthCallback) {
       try { history.replaceState(null, "", location.pathname); } catch (_) {}
     }
 
     if (cloudState.user) {
-      await onSessionEstablished();
+      await onSessionEstablished({ isFreshLogin: isOAuthCallback || pendingPostLogin });
     } else {
       renderModalHistoryList([]);
       if (oauthErrMsg) {
@@ -2084,10 +2193,13 @@
       const nextUser = session?.user || null;
       cloudState.user = nextUser;
       if (event === "SIGNED_IN" && nextUser && (nextUser.id !== prevId || !cloudState.profile)) {
-        if (location.hash.includes("access_token=") || location.search.includes("code=")) {
+        const isOAuthCb = location.hash.includes("access_token=") || location.search.includes("code=");
+        let pendingLogin = false;
+        try { pendingLogin = localStorage.getItem("dispatch-post-login-redirect") === "1"; } catch (_) {}
+        if (isOAuthCb) {
           try { history.replaceState(null, "", location.pathname); } catch (_) {}
         }
-        await onSessionEstablished();
+        await onSessionEstablished({ isFreshLogin: isOAuthCb || pendingLogin });
       } else if (event === "SIGNED_OUT") {
         cloudState.profile = null;
         cloudState.pendingUsersCount = 0;
@@ -2291,6 +2403,9 @@
     adminPreapproveEmail,
     adminDeletePreapprovedEmail,
     getSnapshot,
+    getArchivedRoster() {
+      return loadJson("dispatch-roster-v2", { archivedRoster: [] }).archivedRoster || [];
+    },
     openModal,
     closeModal,
     pullTeamState,
@@ -2305,6 +2420,7 @@
     getDispatchAssignmentStats,
     isFullyAssigned,
     hasAssignedStaff,
+    cleanWorkSummary,
     saveWorkNoteRow,
     addAcceptanceRow,
     deleteAcceptanceRow,

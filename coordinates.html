@@ -14,8 +14,8 @@
     .mark{height:40px;width:40px;border-radius:12px;background:#59c5b2;display:grid;place-items:center;color:#123344;font-weight:900;font-size:20px}
     .brand strong{display:block;font-size:18px;letter-spacing:.04em}
     .brand span{font-size:12px;color:#b8cbd4}
-    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:5px 12px;flex-wrap:wrap;max-width:660px}
-    .module-nav a,.module-nav span{font-size:11px;line-height:1.2;text-decoration:none;white-space:nowrap}
+    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;flex-wrap:wrap;max-width:900px}
+    .module-nav a,.module-nav span{font-size:15px;line-height:1.2;text-decoration:none;white-space:nowrap}
     .module-nav a{color:#dce9ed}
     .module-nav a:hover{color:#fff}
     .module-nav .current{font-weight:800;color:#6fe0c9}
@@ -73,20 +73,25 @@
     .note b{color:#5b6c76}
 
     @media(max-width:850px){header{padding:16px 20px}.action-note{margin-left:0;width:100%}}
-    @media(max-width:560px){
-      header{align-items:flex-start;flex-direction:column;padding-top:16px;padding-bottom:16px}
-      .module-nav{justify-content:flex-start;gap:8px 13px;max-width:100%}
-      main{margin-top:24px;padding:0 14px 40px}
+    @media(max-width:640px){
+      main{margin-top:18px;padding:0 12px 40px}
       .intro{align-items:flex-start;flex-direction:column}
-      .card{padding:17px}
+      .card{padding:16px}
       .search-row{flex-direction:column}
+      .search-input{font-size:16px}
       .search-btn{height:44px}
-      .map-container{height:320px}
+      .map-container{height:300px}
       .action-bar{flex-direction:column;align-items:stretch}
       .nav-button,.sec-button{justify-content:center}
     }
-    .app-ver-badge{font-size:10px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 7px;border-radius:12px;letter-spacing:.04em}
-    .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:4px 9px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
+    @media(max-height:540px) and (orientation:landscape){
+      .card{padding:12px 14px}
+      .map-container{height:max(210px,56vh)}
+      .action-bar{padding:10px 14px}
+      .nav-button,.sec-button{padding:9px 14px;font-size:13px}
+    }
+    .app-ver-badge{font-size:12px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 8px;border-radius:12px;letter-spacing:.04em}
+    .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:5px 11px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
     .module-nav a.nav-btn:hover,.nav-btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
     .cloud-dot{width:7px;height:7px;border-radius:50%;background:#9bb0b8;display:inline-block;transition:all .2s}
     .cloud-dot.connected{background:#38d39f;box-shadow:0 0 6px #38d39f}
@@ -108,7 +113,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.3</span>
+      <span class="app-ver-badge">V3.4</span>
     </nav>
   </header>
 
