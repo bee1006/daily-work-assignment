@@ -106,11 +106,18 @@
     .acc-fill-btn{border:1px solid #c4b5fd;background:#fff;color:#6b21a8;border-radius:6px;padding:2px 7px;font:700 11px inherit;cursor:pointer}
     .acc-fill-btn:hover{background:#7c3aed;border-color:#7c3aed;color:#fff}
     .transferred-tag{display:inline-block;margin-left:3px;padding:1px 5px;border-radius:4px;background:#f3f4f6;color:#6b7280;font-size:11px;font-weight:600}
-    .work-desc-cell{cursor:help;transition:color .12s}
+    .work-desc-cell{cursor:pointer;transition:color .12s,background-color .12s}
     .work-desc-cell:hover{color:var(--teal);text-decoration:underline dotted #087f78;text-underline-offset:3px}
+    .work-desc-cell.is-pinned-cell{background:#e6f7f4!important;color:var(--teal);font-weight:700}
     .work-detail-tooltip{position:fixed;z-index:9999;max-width:min(480px,calc(100vw - 24px));background:#0f172a;color:#f8fafc;padding:10px 14px;border-radius:10px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all;box-shadow:0 12px 28px rgba(15,23,42,.28);border:1px solid rgba(148,163,184,.28);pointer-events:none}
+    .work-detail-tooltip.is-pinned{pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:auto;max-height:min(65vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;border-color:#59c5b2;box-shadow:0 16px 36px rgba(15,23,42,.42)}
     .work-detail-tooltip[hidden]{display:none!important}
-    .work-detail-tooltip-head{font-size:11px;font-weight:800;color:#59c5b2;margin-bottom:4px;letter-spacing:.04em}
+    .work-detail-tooltip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:800;color:#59c5b2;margin-bottom:6px;letter-spacing:.04em;white-space:nowrap;user-select:none;-webkit-user-select:none}
+    .work-detail-tooltip-body{user-select:text;-webkit-user-select:text}
+    .work-tip-hint{font-weight:600;color:#94a3b8;font-size:10.5px}
+    .work-tip-btns{display:inline-flex;gap:5px}
+    .work-tip-btn{border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.1);color:#e2e8f0;border-radius:5px;padding:2px 8px;font:700 11px inherit;cursor:pointer}
+    .work-tip-btn:hover{background:#087f78;border-color:#087f78;color:#fff}
 
     .empty-banner{padding:28px;text-align:center;color:var(--muted);font-size:13px;background:#fff;border-radius:12px;border:1px dashed var(--line);margin-bottom:16px}
     .foot{color:#84919a;text-align:center;font-size:11px;margin-top:20px}
@@ -191,7 +198,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.4</span>
+      <span class="app-ver-badge">V3.4.1</span>
     </nav>
   </header>
 
@@ -381,6 +388,7 @@
     let currentDate = params.get("date") || todayIso();
 
     function renderPage() {
+      window.__workTipDateGuard?.(currentDate);
       $("work-date-picker").value = currentDate;
       const { roc, weekday } = formatRocAndWeekday(currentDate);
       $("weekday-label").textContent = weekday;
@@ -470,14 +478,31 @@
         rawJobsByTeam.get(k).push(j);
       }
 
+      const withLocation = (desc, loc) => {
+        const d = String(desc || "").trim();
+        const l = String(loc || "").trim();
+        if (!l || d.includes(l)) return d;
+        return d ? `${d}\n📍 施工地點：${l}` : `📍 施工地點：${l}`;
+      };
       const resolveItemDescriptions = item => {
         const teamJobs = rawJobsByTeam.get(`${item.contract}|||${item.crew}`) || [];
-        const fullList = (item.fullDescriptions && item.fullDescriptions.length)
-          ? item.fullDescriptions
-          : (teamJobs.length
-              ? [...new Set(teamJobs.map(j => String(j.description || j.workSummary || "").trim()).filter(Boolean))]
-              : (item.descriptions || []).map(d => String(d || "").trim()).filter(Boolean));
-        const shortList = [...new Set(((item.descriptions && item.descriptions.length) ? item.descriptions : fullList).map(cleanWorkSummary).filter(Boolean))];
+        let fullList;
+        if (teamJobs.length) {
+          fullList = [...new Set(teamJobs.map(j => withLocation(j.description || j.workSummary, j.location)).filter(Boolean))];
+        } else {
+          const descs = (item.fullDescriptions && item.fullDescriptions.length)
+            ? item.fullDescriptions
+            : (item.descriptions || []);
+          const base = descs.map(d => String(d || "").trim()).filter(Boolean);
+          const joined = base.join("\n");
+          const locs = [...new Set((item.locations || []).map(l => String(l || "").trim()).filter(l => l && !joined.includes(l)))];
+          fullList = [...base];
+          if (locs.length) fullList.push(locs.map(l => `📍 施工地點：${l}`).join("\n"));
+        }
+        const shortSource = (item.descriptions && item.descriptions.length)
+          ? item.descriptions
+          : (teamJobs.length ? teamJobs.map(j => j.description || j.workSummary) : fullList);
+        const shortList = [...new Set(shortSource.map(cleanWorkSummary).filter(Boolean))];
         return {
           shortDesc: shortList.join("／"),
           fullDetail: fullList.join("\n──────────\n")
@@ -1044,12 +1069,29 @@
     };
     if (workTooltip) {
       let activeTooltipCell = null;
-      const showCellTooltip = (cell, clientX, clientY) => {
-        const detail = cell?.dataset?.fullDetail;
-        if (!detail) return;
-        activeTooltipCell = cell;
-        workTooltip.innerHTML = `<div class="work-detail-tooltip-head">📋 詳細工作內容</div>${esc(detail)}`;
-        workTooltip.hidden = false;
+      let pinnedTooltipCell = null;
+      let pinnedDetail = "";
+      let pinnedDate = null;
+      let tipMouseDownInside = false;
+      const unpinAndHideTooltip = () => {
+        pinnedTooltipCell?.classList?.remove?.("is-pinned-cell");
+        pinnedTooltipCell = null;
+        pinnedDetail = "";
+        pinnedDate = null;
+        activeTooltipCell = null;
+        workTooltip.classList?.remove?.("is-pinned");
+        workTooltip.hidden = true;
+      };
+      window.__workTipDateGuard = date => {
+        if (pinnedTooltipCell && pinnedDate !== date) unpinAndHideTooltip();
+      };
+      const renderTooltipContent = (detail, pinned) => {
+        const head = pinned
+          ? `<span>📌 詳細工作內容（已固定，可直接選取）</span><span class="work-tip-btns"><button type="button" class="work-tip-btn" data-tip-copy="1">複製</button><button type="button" class="work-tip-btn" data-tip-close="1" aria-label="關閉">✕</button></span>`
+          : `<span>📋 詳細工作內容</span><span class="work-tip-hint">點擊可固定選取</span>`;
+        workTooltip.innerHTML = `<div class="work-detail-tooltip-head">${head}</div><div class="work-detail-tooltip-body">${esc(detail)}</div>`;
+      };
+      const placeNearCell = (cell, clientX, clientY) => {
         let x = clientX, y = clientY;
         if ((!x && !y) && cell.getBoundingClientRect) {
           const r = cell.getBoundingClientRect();
@@ -1058,14 +1100,39 @@
         }
         positionWorkTooltip({ clientX: x || 16, clientY: y || 80 }, workTooltip);
       };
+      const showCellTooltip = (cell, clientX, clientY) => {
+        const detail = cell?.dataset?.fullDetail;
+        if (!detail) return;
+        activeTooltipCell = cell;
+        renderTooltipContent(detail, false);
+        workTooltip.hidden = false;
+        placeNearCell(cell, clientX, clientY);
+      };
+      const pinCellTooltip = (cell, clientX, clientY) => {
+        const detail = cell?.dataset?.fullDetail;
+        if (!detail) return;
+        pinnedTooltipCell?.classList?.remove?.("is-pinned-cell");
+        pinnedTooltipCell = cell;
+        pinnedDetail = detail;
+        pinnedDate = currentDate;
+        activeTooltipCell = cell;
+        cell.classList?.add?.("is-pinned-cell");
+        workTooltip.classList?.add?.("is-pinned");
+        renderTooltipContent(detail, true);
+        workTooltip.hidden = false;
+        placeNearCell(cell, clientX, clientY);
+      };
       $("daily-work-tbody").addEventListener("mouseover", e => {
+        if (pinnedTooltipCell) return;
         const cell = e.target.closest("td[data-full-detail]");
         if (cell) showCellTooltip(cell, e.clientX, e.clientY);
       });
       $("daily-work-tbody").addEventListener("mousemove", e => {
+        if (pinnedTooltipCell) return;
         if (!workTooltip.hidden) positionWorkTooltip(e, workTooltip);
       });
       $("daily-work-tbody").addEventListener("mouseout", e => {
+        if (pinnedTooltipCell) return;
         const cell = e.target.closest("td[data-full-detail]");
         if (cell && (!e.relatedTarget || !cell.contains(e.relatedTarget))) {
           workTooltip.hidden = true;
@@ -1075,20 +1142,51 @@
       $("daily-work-tbody").addEventListener("click", e => {
         const cell = e.target.closest("td[data-full-detail]");
         if (!cell) return;
-        if (!workTooltip.hidden && activeTooltipCell === cell) {
-          workTooltip.hidden = true;
-          activeTooltipCell = null;
-        } else {
-          showCellTooltip(cell, e.clientX, e.clientY);
+        if (pinnedTooltipCell === cell) unpinAndHideTooltip();
+        else pinCellTooltip(cell, e.clientX, e.clientY);
+      });
+      document.addEventListener?.("mousedown", e => {
+        tipMouseDownInside = !!(workTooltip.contains?.(e.target));
+      }, true);
+      workTooltip.addEventListener("click", e => {
+        if (e.target?.closest?.("[data-tip-close]")) {
+          unpinAndHideTooltip();
+          return;
+        }
+        const copyBtn = e.target?.closest?.("[data-tip-copy]");
+        if (copyBtn) {
+          const text = pinnedDetail || "";
+          const done = () => { copyBtn.textContent = "✓ 已複製"; setTimeout(() => { copyBtn.textContent = "複製"; }, 1500); };
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text).then(done, () => { copyBtn.textContent = "複製失敗"; });
+          } else {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              ta.remove();
+              done();
+            } catch (_) { copyBtn.textContent = "複製失敗"; }
+          }
         }
       });
       document.addEventListener?.("click", e => {
-        if (!workTooltip.hidden && !e.target?.closest?.("td[data-full-detail]")) {
-          workTooltip.hidden = true;
-          activeTooltipCell = null;
-        }
+        if (workTooltip.hidden) return;
+        if (tipMouseDownInside) { tipMouseDownInside = false; return; }
+        if (workTooltip.contains?.(e.target) || e.target?.closest?.("#work-detail-tooltip")) return;
+        if (e.target?.closest?.("td[data-full-detail]")) return;
+        unpinAndHideTooltip();
       });
-      window.addEventListener("scroll", () => { workTooltip.hidden = true; activeTooltipCell = null; }, true);
+      document.addEventListener?.("keydown", e => {
+        if (e.key === "Escape" && !workTooltip.hidden) unpinAndHideTooltip();
+      });
+      window.addEventListener("scroll", e => {
+        if (pinnedTooltipCell) return;
+        workTooltip.hidden = true;
+        activeTooltipCell = null;
+      }, true);
     }
 
     renderPage();
