@@ -58,7 +58,7 @@
   </style>
 </head>
 <body>
-  <header><div class="brand"><div class="mark">台</div><div><strong>台電檢驗員</strong><span>TAIPOWER INSPECTOR</span></div></div><nav class="module-nav" aria-label="系統功能"><a href="attendance.html">每月出勤</a><a href="daily.html">每日工作</a><a href="upload.html">上傳工作</a><a class="current" href="index.html" aria-current="page">派工任務</a><a href="coordinates.html">圖號座標</a><span class="muted">路程安排</span><span class="muted">匯出雲端</span><span class="muted">報表列印</span><button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button><span class="app-ver-badge">V3.4.1</span></nav></header>
+  <header><div class="brand"><div class="mark">台</div><div><strong>台電檢驗員</strong><span>TAIPOWER INSPECTOR</span></div></div><nav class="module-nav" aria-label="系統功能"><a href="attendance.html">每月出勤</a><a href="daily.html">每日工作</a><a href="upload.html">上傳工作</a><a class="current" href="index.html" aria-current="page">派工任務</a><a href="coordinates.html">圖號座標</a><span class="muted">路程安排</span><span class="muted">匯出雲端</span><span class="muted">報表列印</span><button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button><span class="app-ver-badge">V3.5</span></nav></header>
   <main>
     <div id="preview-notice" class="preview-notice" hidden>這是 GitHub Pages 預覽頁，可以查看派工介面；Excel 上傳需要 Python 後端，請於本機啟動 app.py 使用「上傳工作」。</div>
     <section class="intro"><div><div class="eyebrow">WORKFLOW</div><h1>每日派工工作台</h1><p>直接選擇助理於【上傳工作】預先存入雲端的施工日期，調整參數後點擊「確認指派」並發布。</p></div></section>
@@ -544,7 +544,7 @@
             filename:state.filename||"",
             firstStaff:$("first").value||"",
             updatedAt:new Date().toISOString(),
-            items:assigned.map(item=>({
+            items:assigned.map(item=>{const preJob=item.team.jobs.find(j=>j.preCreated);const absorbedJob=item.team.jobs.find(j=>j.absorbedPre);return{
               order:item.order,
               category:item.category,
               contract:item.team.contract,
@@ -554,11 +554,18 @@
               staffTransferred:!!item.staff?.transferred,
               manual:!!item.manual,
               times:[...new Set(item.team.jobs.map(j=>j.time).filter(Boolean))],
+              foremen:[...new Set(item.team.jobs.map(j=>String(j.foreman||"").replace(/[A-Za-z0-9+\-()（）\[\]【】:：/／,，;；.。*#\s]+/g,"").trim()).filter(Boolean))],
               descriptions:[...new Set(item.team.jobs.map(j=>cleanWorkSummary(j.workSummary||j.description)).filter(Boolean))],
               fullDescriptions:[...new Set(item.team.jobs.map(j=>String(j.description||j.workSummary||"").trim()).filter(Boolean))],
               locations:[...new Set(item.team.jobs.map(j=>j.location).filter(Boolean))],
-              jobCount:item.team.jobs.length
-            }))
+              jobCount:item.team.jobs.length,
+              preCreated:!!preJob,
+              preStatus:preJob?.preStatus||(preJob?"draft":null),
+              keepStandalone:!!preJob?.keepStandalone,
+              hasExplicitCrew:!!preJob?.hasExplicitCrew,
+              alignCandidates:Array.isArray(preJob?.alignCandidates)?preJob.alignCandidates:[],
+              absorbedPre:absorbedJob?.absorbedPre||null
+            };})
           };
           localStorage.setItem("dispatch-daily-work-v1",JSON.stringify(allDailyWork));
           localStorage.setItem("dispatch-active-date-v1",selected);

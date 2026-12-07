@@ -56,12 +56,14 @@
     .dot-weekend{background:#94a3b8}
 
     /* 月曆網格 */
+    .att-top-split{display:block}
     .cal-grid-wrap{padding:16px 22px 22px}
-    .cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px}
+    .cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:8px}
     .cal-weekday{text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:4px 0}
     .cal-weekday.wknd{color:#b45309}
-    .cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
     .cal-cell{
+      min-width:0;overflow:hidden;
       min-height:108px;border:1.5px solid var(--line);border-radius:12px;background:#fff;
       padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:5px;
       transition:all .15s;text-align:left;position:relative;
@@ -89,6 +91,30 @@
     .tag-holiday{background:#fee2e2;color:#b91c1c;border-color:#fca5a5;font-weight:800}
     .tag-task{background:#e0f2fe;color:#0369a1;border-color:#bae6fd;font-weight:800}
     .tag-conflict{background:#fff7ed;color:#c2410c;border-color:#fdba74;font-weight:800}
+
+    /* 手機版精簡微徽章與當日速覽卡（桌機隱藏） */
+    .cal-mini-badges{display:none}
+    .m-badge{display:inline-flex;align-items:center;justify-content:center;padding:1px 4px;border-radius:4px;font-size:9.5px;font-weight:800;line-height:1.25;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .mb-leave{background:var(--red-bg);color:var(--red-ink);border:1px solid var(--red-line)}
+    .mb-acc{background:var(--purple-bg);color:var(--purple-ink);border:1px solid var(--purple-line)}
+    .mb-ot{background:var(--orange-bg);color:var(--orange-ink);border:1px solid var(--orange-line)}
+    .mb-night{background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe}
+    .mb-warn{background:#fff7ed;color:#c2410c;border:1px solid #fdba74}
+    .mb-hol{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
+    .mb-task{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd}
+    .mb-wknd{background:#f1f5f9;color:#64748b}
+    .m-dot-ok{width:6px;height:6px;border-radius:50%;background:#10b981;opacity:.65;margin-top:2px}
+    .mobile-day-brief{display:none;margin-top:10px;padding:10px 12px;border:1.5px solid #bae6fd;border-radius:12px;background:#f8fcfd}
+    .m-brief-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:7px;border-bottom:1px solid #e2eef2}
+    .m-brief-date{font-size:13.5px;font-weight:800;color:var(--navy)}
+    .m-brief-stat{font-size:11.5px;font-weight:700;color:var(--teal);margin-left:6px}
+    .m-brief-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .m-brief-btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:7px;padding:4px 9px;font:700 11.5px inherit;cursor:pointer;text-decoration:none}
+    .m-brief-btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+    .m-brief-rows{display:grid;gap:5px;margin-top:8px;font-size:12.5px;line-height:1.45}
+    .m-brief-row{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+    .m-brief-lbl{font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;flex-shrink:0}
+    .m-brief-empty{color:var(--muted);font-size:12px}
 
     .special-task-banner{
       margin:14px 22px 0;padding:10px 14px;background:#f0f9ff;border:1px solid #bae6fd;
@@ -228,30 +254,52 @@
       .cal-cell{min-height:82px;padding:5px}
       .staff-grid{grid-template-columns:1fr}
     }
+    @media(max-width:768px){
+      .cal-tags,.cal-count{display:none!important}
+      .cal-mini-badges{display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start;margin-top:1px}
+      .mobile-day-brief{display:block}
+      .cal-grid-wrap{padding:8px 10px 12px}
+      .cal-days,.cal-weekdays{gap:4px}
+      .cal-cell{min-height:54px;padding:4px 3px;border-radius:8px;gap:2px}
+      .cal-day-num{font-size:12.5px;gap:2px}
+      .today-tag{font-size:8px;padding:0 3px}
+    }
     @media(max-width:640px){
       main{padding:0 12px 40px;margin-top:16px}
       .intro h1{font-size:22px}
       .card-head,.detail-head{padding:12px 14px;gap:8px}
       .cal-toolbar{width:100%;margin-left:0;justify-content:space-between}
       .cal-title{min-width:0;flex:1;font-size:14px}
-      .legend,.month-grid-toolbar{padding:8px 14px;gap:10px;font-size:11px}
-      .cal-grid-wrap{padding:8px}
-      .cal-days,.cal-weekdays{gap:3px}
-      .cal-cell{min-height:64px;padding:4px 3px;border-radius:8px;gap:3px}
-      .cal-cell-top{flex-wrap:wrap;gap:1px}
-      .cal-day-num{font-size:12px}
-      .cal-count{font-size:9px}
-      .cal-tag{font-size:8.5px;padding:1px 3px}
+      .legend,.month-grid-toolbar{padding:8px 14px;gap:6px 10px;font-size:11px}
       .special-task-banner,.accept-sync-banner,.detail-notice{margin:10px 14px 0}
       .staff-grid{padding:12px 14px 18px;grid-template-columns:1fr;gap:10px}
       .month-grid .name-col{min-width:74px;padding:4px 8px;font-size:13px}
       .modal-card{max-height:92vh;overflow-y:auto}
     }
     @media(max-height:540px) and (orientation:landscape){
-      .card-head,.detail-head{padding:10px 14px}
-      .cal-grid-wrap{padding:10px 14px 14px}
-      .cal-cell{min-height:66px;padding:5px 6px}
-      .staff-grid{padding:12px 14px 16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      header{padding:8px 14px}
+      main{padding:0 10px 24px;margin:8px auto}
+      .intro{margin-bottom:8px;flex-direction:row;align-items:center}
+      .intro .eyebrow,.intro p{display:none}
+      .intro h1{font-size:18px;margin:0}
+      .att-top-split{display:grid;grid-template-columns:minmax(275px,45%) minmax(0,1fr);gap:10px;align-items:start;margin-bottom:12px}
+      .att-top-split>.card{margin-bottom:0}
+      .cal-tags,.cal-count{display:none!important}
+      .cal-mini-badges{display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start;margin-top:1px}
+      .mobile-day-brief{display:block;margin-top:8px;padding:8px 10px}
+      .card-head,.detail-head{padding:8px 10px;gap:6px}
+      .cal-toolbar{width:100%;margin-left:0;justify-content:space-between;gap:4px}
+      .cal-title{min-width:0;flex:1;font-size:13px}
+      .legend{padding:6px 10px;gap:4px 8px;font-size:10.5px}
+      #month-summary,[data-scroll-detail],.detail-notice{display:none!important}
+      .cal-grid-wrap{padding:6px 8px 8px}
+      .cal-days,.cal-weekdays{gap:3px}
+      .cal-cell{min-height:38px;padding:2px;border-radius:6px;gap:1px}
+      .cal-day-num{font-size:11px}
+      .m-badge{font-size:8.5px;padding:.5px 2.5px}
+      #daily-detail{max-height:calc(100vh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+      .detail-head{position:sticky;top:0;z-index:4;background:#fbfdfd}
+      .staff-grid{padding:8px 10px 12px;grid-template-columns:1fr;gap:8px}
       .month-grid th,.month-grid td{height:28px;padding:2px}
       .modal-overlay{align-items:flex-start;overflow-y:auto;padding:8px 12px}
       .modal-card{max-height:94vh;overflow-y:auto}
@@ -274,7 +322,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.4.1</span>
+      <span class="app-ver-badge">V3.5</span>
     </nav>
   </header>
 
@@ -289,7 +337,8 @@
 
     <div class="rbac-banner" id="att-rbac-banner" hidden></div>
 
-    <section class="card">
+    <div class="att-top-split">
+    <section class="card" id="cal-card">
       <div class="card-head">
         <div class="num">1</div>
         <h2>出勤日曆總覽</h2>
@@ -321,6 +370,7 @@
           <div class="cal-weekday wknd">六</div>
         </div>
         <div class="cal-days" id="cal-days"></div>
+        <div class="mobile-day-brief" id="mobile-day-brief"></div>
       </div>
     </section>
 
@@ -350,6 +400,7 @@
       </div>
       <div class="staff-grid" id="staff-grid"></div>
     </section>
+    </div>
 
     <section class="card" id="month-grid-card">
       <div class="card-head">
@@ -801,6 +852,128 @@
       syncDailyChangeToCloud(dateStr, { [staffId]: state.daily[dateStr][staffId] });
     }
 
+    function collectDaySummary(dateStr) {
+      const weekend = isWeekend(dateStr);
+      const holidayName = getHolidayName(dateStr);
+      const specialTask = state.dayNotes[dateStr] || "";
+      const leaves = [];
+      const overtimes = [];
+      const acceptances = [];
+      const conflicts = [];
+      const nights = [];
+      let attendingCount = 0;
+
+      for (const staff of state.roster) {
+        const rec = getStaffDayRecord(staff, dateStr);
+        if (rec.attending) attendingCount++;
+        if (rec.nightShift) nights.push(staff.name);
+        if (rec.acceptanceConflict) {
+          leaves.push(staff.name);
+          conflicts.push({ name: staff.name, accRecords: rec.accRecords || [] });
+        } else if (!rec.attending && (!weekend || rec.note)) {
+          leaves.push(staff.name);
+        } else if (rec.statusType === "overtime" || (weekend && rec.attending && rec.statusType !== "overtime_acceptance")) {
+          overtimes.push(staff.name);
+        } else if (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance") {
+          if (rec.statusType === "overtime_acceptance") overtimes.push(staff.name);
+          acceptances.push({ name: staff.name, accRecords: rec.accRecords || [] });
+        } else if (rec.noncritical && !staff.defaultNoncritical && rec.attending) {
+          acceptances.push({ name: staff.name, accRecords: rec.accRecords || [] });
+        }
+      }
+
+      for (const staff of (state.archivedRoster || [])) {
+        if (!hasTransferredActivityOnDate(staff, dateStr)) continue;
+        const rec = getStaffDayRecord(staff, dateStr);
+        const tName = `${staff.name}（調走）`;
+        if (rec.nightShift) nights.push(tName);
+        if (rec.acceptanceConflict) {
+          leaves.push(tName);
+          conflicts.push({ name: tName, accRecords: rec.accRecords || [] });
+        } else if (!rec.attending && (!weekend || rec.note) && state.daily[dateStr]?.[staff.id]) {
+          leaves.push(tName);
+        } else if (rec.statusType === "overtime" || (weekend && rec.attending && rec.statusType !== "overtime_acceptance")) {
+          overtimes.push(tName);
+        } else if (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance") {
+          if (rec.statusType === "overtime_acceptance") overtimes.push(tName);
+          acceptances.push({ name: tName, accRecords: rec.accRecords || [] });
+        } else if (rec.noncritical && !staff.defaultNoncritical && rec.attending) {
+          acceptances.push({ name: tName, accRecords: rec.accRecords || [] });
+        }
+      }
+
+      const knownNames = new Set([...state.roster, ...(state.archivedRoster || [])].map(s => s.name));
+      const extraAccMap = new Map();
+      for (const r of getDateAcceptanceRecords(dateStr)) {
+        const name = String(r.staff || "").trim();
+        if (!name || knownNames.has(name)) continue;
+        if (!extraAccMap.has(name)) extraAccMap.set(name, []);
+        extraAccMap.get(name).push(r);
+      }
+      for (const [name, recs] of extraAccMap.entries()) {
+        acceptances.push({ name, accRecords: recs });
+      }
+
+      return { weekend, holidayName, specialTask, leaves, overtimes, acceptances, conflicts, nights, attendingCount };
+    }
+
+    function renderMobileDayBrief(dateStr = state.selectedDate) {
+      const box = $("mobile-day-brief");
+      if (!box || !dateStr) return;
+      const sum = collectDaySummary(dateStr);
+      const formatAccDetail = recs => recs.map(r => `${r.zone}${r.batch ? `(${r.batch})` : ""}${r.note ? ` ${r.note}` : ""}`).join("；");
+      const [, m, d] = dateStr.split("-").map(Number);
+      const yRoc = Number(dateStr.slice(0, 4)) - 1911;
+      const dt = new Date(Number(dateStr.slice(0, 4)), m - 1, d);
+      const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+      const statText = sum.weekend
+        ? (sum.attendingCount > 0 ? `加班 ${sum.attendingCount} 人` : (sum.holidayName ? `假日（${sum.holidayName}）` : "例假日"))
+        : `出勤 ${sum.attendingCount}/${state.roster.length} 人`;
+      const restricted = !!window.AppCloud?.isRestrictedInspector?.();
+      const taskBtn = restricted ? "" : `<button type="button" class="m-brief-btn" data-open-task="${esc(dateStr)}">📌 任務</button>`;
+
+      const rows = [];
+      if (sum.holidayName) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-hol">假日</span><span>${esc(sum.holidayName)}</span></div>`);
+      }
+      if (sum.specialTask) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-task">📌 特別任務</span><span>${esc(sum.specialTask)}</span></div>`);
+      }
+      if (sum.conflicts.length) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-warn">⚠ 衝突</span><span>${sum.conflicts.map(c => esc(`${c.name}（${formatAccDetail(c.accRecords)}）`)).join("、")}</span></div>`);
+      }
+      if (sum.overtimes.length) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-ot">加班</span><span>${sum.overtimes.map(esc).join("、")}</span></div>`);
+      }
+      if (sum.nights.length) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-night">🌙 夜班</span><span>${sum.nights.map(esc).join("、")}</span></div>`);
+      }
+      if (sum.acceptances.length) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-acc">驗收</span><span>${sum.acceptances.map(a => esc(a.name + (a.accRecords.length ? `（${formatAccDetail(a.accRecords)}）` : ""))).join("、")}</span></div>`);
+      }
+      if (sum.leaves.length) {
+        rows.push(`<div class="m-brief-row"><span class="m-brief-lbl mb-leave">休假</span><span>${sum.leaves.map(esc).join("、")}</span></div>`);
+      }
+
+      const bodyHtml = rows.length
+        ? `<div class="m-brief-rows">${rows.join("")}</div>`
+        : `<div class="m-brief-rows"><span class="m-brief-empty">${sum.weekend ? "例假日休息，無人排班" : "全員正常出勤"}</span></div>`;
+
+      box.innerHTML = `
+        <div class="m-brief-head">
+          <div>
+            <span class="m-brief-date">${yRoc}/${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}（${weekdays[dt.getDay()]}）</span>
+            <span class="m-brief-stat">${esc(statText)}</span>
+          </div>
+          <div class="m-brief-actions">
+            ${taskBtn}
+            <button type="button" class="m-brief-btn primary" data-scroll-detail="1">✎ 排班設定 ↓</button>
+          </div>
+        </div>
+        ${bodyHtml}
+      `;
+    }
+
     function renderCalendar() {
       const y = state.viewYear;
       const m = state.viewMonth;
@@ -833,8 +1006,8 @@
         }
 
         const dateStr = formatDate(cellY, cellM, cellD);
-        const weekend = isWeekend(dateStr);
-        const holidayName = getHolidayName(dateStr);
+        const sum = collectDaySummary(dateStr);
+        const { weekend, holidayName, specialTask, leaves, overtimes, acceptances, conflicts, nights, attendingCount } = sum;
         if (!isOther) {
           if (weekend) holidayDaysCount++;
           else workDaysCount++;
@@ -842,68 +1015,8 @@
         const isToday = dateStr === todayStr;
         const isSelected = dateStr === state.selectedDate;
 
-        // 統計當日異常/特殊狀態以便在日曆格顯示
-        const leaves = [];
-        const overtimes = [];
-        const acceptances = [];
-        const conflicts = [];
-        const nights = [];
-        let attendingCount = 0;
-
-        for (const staff of state.roster) {
-          const rec = getStaffDayRecord(staff, dateStr);
-          if (rec.attending) attendingCount++;
-          if (rec.nightShift) nights.push(staff.name);
-          if (rec.acceptanceConflict) {
-            leaves.push(staff.name);
-            conflicts.push({ name: staff.name, accRecords: rec.accRecords || [] });
-          } else if (!rec.attending && (!weekend || rec.note)) {
-            leaves.push(staff.name);
-          } else if (rec.statusType === "overtime" || (weekend && rec.attending && rec.statusType !== "overtime_acceptance")) {
-            overtimes.push(staff.name);
-          } else if (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance") {
-            if (rec.statusType === "overtime_acceptance") overtimes.push(staff.name);
-            acceptances.push({ name: staff.name, accRecords: rec.accRecords || [] });
-          } else if (rec.noncritical && !staff.defaultNoncritical && rec.attending) {
-            acceptances.push({ name: staff.name, accRecords: rec.accRecords || [] });
-          }
-        }
-
-        for (const staff of (state.archivedRoster || [])) {
-          if (!hasTransferredActivityOnDate(staff, dateStr)) continue;
-          const rec = getStaffDayRecord(staff, dateStr);
-          const tName = `${staff.name}（調走）`;
-          if (rec.nightShift) nights.push(tName);
-          if (rec.acceptanceConflict) {
-            leaves.push(tName);
-            conflicts.push({ name: tName, accRecords: rec.accRecords || [] });
-          } else if (!rec.attending && (!weekend || rec.note) && state.daily[dateStr]?.[staff.id]) {
-            leaves.push(tName);
-          } else if (rec.statusType === "overtime" || (weekend && rec.attending && rec.statusType !== "overtime_acceptance")) {
-            overtimes.push(tName);
-          } else if (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance") {
-            if (rec.statusType === "overtime_acceptance") overtimes.push(tName);
-            acceptances.push({ name: tName, accRecords: rec.accRecords || [] });
-          } else if (rec.noncritical && !staff.defaultNoncritical && rec.attending) {
-            acceptances.push({ name: tName, accRecords: rec.accRecords || [] });
-          }
-        }
-
-        const knownNames = new Set([...state.roster, ...(state.archivedRoster || [])].map(s => s.name));
-        const extraAccMap = new Map();
-        for (const r of getDateAcceptanceRecords(dateStr)) {
-          const name = String(r.staff || "").trim();
-          if (!name || knownNames.has(name)) continue;
-          if (!extraAccMap.has(name)) extraAccMap.set(name, []);
-          extraAccMap.get(name).push(r);
-        }
-        for (const [name, recs] of extraAccMap.entries()) {
-          acceptances.push({ name, accRecords: recs });
-        }
-
         const formatAccDetail = recs => recs.map(r => `${r.zone}${r.batch ? `(${r.batch})` : ""}${r.note ? ` ${r.note}` : ""}`).join("；");
         const tags = [];
-        const specialTask = state.dayNotes[dateStr];
         if (holidayName) {
           tags.push(`<span class="cal-tag tag-holiday" title="${esc(holidayName)}">${esc(holidayName)}</span>`);
         } else if (weekend && !overtimes.length && !acceptances.length && !conflicts.length && !leaves.length && !nights.length && !specialTask) {
@@ -924,6 +1037,18 @@
         });
         leaves.forEach(name => tags.push(`<span class="cal-tag tag-leave" title="休假：${esc(name)}">休：${esc(name)}</span>`));
 
+        const miniBadges = [];
+        if (holidayName) miniBadges.push(`<span class="m-badge mb-hol">${esc(holidayName.slice(0, 3))}</span>`);
+        if (specialTask) miniBadges.push(`<span class="m-badge mb-task">📌</span>`);
+        if (conflicts.length) miniBadges.push(`<span class="m-badge mb-warn">⚠${conflicts.length}</span>`);
+        if (overtimes.length) miniBadges.push(`<span class="m-badge mb-ot">加${overtimes.length}</span>`);
+        if (nights.length) miniBadges.push(`<span class="m-badge mb-night">夜${nights.length}</span>`);
+        if (acceptances.length) miniBadges.push(`<span class="m-badge mb-acc">驗${acceptances.length}</span>`);
+        if (leaves.length) miniBadges.push(`<span class="m-badge mb-leave">休${leaves.length}</span>`);
+        if (!miniBadges.length && !isOther) {
+          miniBadges.push(weekend ? `<span class="m-badge mb-wknd">休</span>` : `<span class="m-dot-ok" aria-label="全員出勤"></span>`);
+        }
+
         const countText = weekend
           ? (attendingCount > 0 ? `加班 ${attendingCount}人` : (holidayName ? "放假" : "休"))
           : `${attendingCount}/${state.roster.length}人`;
@@ -935,12 +1060,14 @@
               <span class="cal-count">${countText}</span>
             </div>
             <div class="cal-tags">${tags.join("")}</div>
+            <div class="cal-mini-badges">${miniBadges.join("")}</div>
           </button>
         `;
       }
       $("cal-days").innerHTML = html;
       const summaryEl = $("month-summary");
       if (summaryEl) summaryEl.textContent = `本月工作日 ${workDaysCount} 天 · 假日 ${holidayDaysCount} 天`;
+      renderMobileDayBrief();
       renderMonthGrid();
     }
 
@@ -1113,6 +1240,7 @@
       $("edit-special-task-btn").hidden = !!restricted;
       const rosterCard = $("roster-manage-card");
       if (rosterCard) rosterCard.hidden = !!restricted;
+      renderMobileDayBrief(dateStr);
       updateAttendanceRbacBanner();
     }
 
@@ -1431,6 +1559,12 @@
       openTaskModal(cell.dataset.date);
     });
     $("edit-special-task-btn").addEventListener("click", () => openTaskModal(state.selectedDate));
+    $("mobile-day-brief")?.addEventListener("click", e => {
+      const taskBtn = e.target.closest("button[data-open-task]");
+      if (taskBtn) { openTaskModal(taskBtn.dataset.openTask); return; }
+      const scrollBtn = e.target.closest("button[data-scroll-detail]");
+      if (scrollBtn) $("daily-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     $("task-modal-close").addEventListener("click", closeTaskModal);
     $("task-modal-cancel").addEventListener("click", closeTaskModal);
     $("task-modal-save").addEventListener("click", saveTaskModal);

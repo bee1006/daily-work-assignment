@@ -170,11 +170,49 @@
     .cloud-date-tag{font-size:10px;padding:1px 6px;border-radius:10px;font-weight:800}
     .cloud-date-tag.assigned{background:#dff3ef;color:#087f78}
     .cloud-date-tag.pending{background:#fef3c7;color:#92400e}
+    .cloud-date-tag.pre{background:#eef2ff;color:#4338ca}
     .cloud-date-tag.empty{background:#f1f5f9;color:#64748b}
     .cloud-date-pill.is-today{border-color:#087f78}
     .cloud-date-pill.active .cloud-date-tag.assigned{background:#59c5b2;color:#123344}
     .cloud-date-pill.active .cloud-date-tag.pending{background:#fde68a;color:#78350f}
+    .cloud-date-pill.active .cloud-date-tag.pre{background:#c7d2fe;color:#1e1b4b}
     .cloud-date-pill.active .cloud-date-tag.empty{background:rgba(255,255,255,0.22);color:#e2e8f0}
+    [hidden]{display:none!important}
+    .zone-add-pre-btn{margin-left:5px;border:1px solid #cbd5e1;background:#fff;color:#087f78;border-radius:4px;padding:0 5px;font:800 11px/16px inherit;cursor:pointer;vertical-align:middle;transition:.12s}
+    .zone-add-pre-btn:hover{background:#087f78;border-color:#087f78;color:#fff}
+    .pre-badges-line{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
+    .pre-badge{display:inline-block;padding:1px 6px;border-radius:8px;font-size:10.5px;font-weight:800;line-height:1.45}
+    .pre-badge.draft{background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe}
+    .pre-badge.standalone{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd}
+    .pre-badge.absorbed{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+    .pre-badge.align{background:#fef3c7;color:#b45309;border:1px solid #fde68a;cursor:pointer}
+    .pre-badge.align:hover{background:#f59e0b;border-color:#f59e0b;color:#fff}
+    .pre-op-btn{border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:5px;padding:1px 6px;font:700 11px/1.4 inherit;cursor:pointer}
+    .pre-op-btn:hover{border-color:#087f78;color:#087f78}
+    .pre-op-btn.del:hover{border-color:#dc2626;color:#dc2626}
+    .prework-overlay{position:fixed;inset:0;z-index:9500;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+    .prework-dialog{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:#fff;border-radius:14px;box-shadow:0 24px 48px rgba(15,23,42,.28);border:1px solid var(--line)}
+    .prework-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--navy);color:#fff;border-radius:14px 14px 0 0}
+    .prework-head h3{margin:0;font-size:15px;font-weight:800}
+    .prework-close{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:6px;width:28px;height:28px;font-size:16px;font-weight:800;cursor:pointer}
+    .prework-close:hover{background:rgba(255,255,255,.3)}
+    .prework-body{padding:16px 18px;display:grid;gap:12px}
+    .prework-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .prework-field{display:grid;gap:5px}
+    .prework-field label{font-size:12px;font-weight:800;color:var(--navy)}
+    .prework-field input,.prework-field select,.prework-field textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;color:var(--ink);width:100%}
+    .prework-field textarea{resize:vertical;min-height:60px}
+    .pre-preset-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .pre-chip{border:1px solid #cbd5e1;background:#f8fafc;color:var(--ink);border-radius:14px;padding:3px 10px;font:700 11.5px inherit;cursor:pointer;transition:.12s}
+    .pre-chip:hover{border-color:var(--teal);background:#dff3ef;color:#087f78}
+    .pre-time-pills{display:flex;flex-wrap:wrap;gap:6px}
+    .pre-time-pill{border:1px solid var(--line);background:#f8fafc;color:var(--ink);border-radius:8px;padding:6px 11px;font:700 12px inherit;cursor:pointer}
+    .pre-time-pill.active{background:var(--teal);border-color:var(--teal);color:#fff}
+    .prework-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+    .prealign-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+    .prealign-item:hover{border-color:var(--teal);background:#f0faf8}
+    @media print{.zone-add-pre-btn,.pre-badges-line,.prework-overlay{display:none!important}}
+    @media(max-width:640px){.prework-row{grid-template-columns:1fr}.prework-field input,.prework-field select,.prework-field textarea{font-size:16px}}
     .app-ver-badge{font-size:12px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 8px;border-radius:12px;letter-spacing:.04em}
     .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:5px 11px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
     .module-nav a.nav-btn:hover,.nav-btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -198,7 +236,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.4.1</span>
+      <span class="app-ver-badge">V3.5</span>
     </nav>
   </header>
 
@@ -234,6 +272,7 @@
       </div>
       <div class="actions-group">
         <span class="cloud-save-status" id="daily-cloud-status"></span>
+        <button class="btn" id="open-precreate-btn" type="button" hidden>＋ 預先建立工作</button>
         <button class="btn primary" id="cloud-save-daily" type="button">☁ 儲存變更到雲端</button>
         <a class="btn" id="goto-edit-dispatch" href="index.html">✎ 回派工任務調整</a>
         <button class="btn" id="toolbar-history-btn" type="button">☁ 歷史查詢</button>
@@ -247,6 +286,7 @@
 
     <div class="empty-banner" id="no-dispatch-banner" hidden>
       此日期尚未匯入施工資料。請先前往 <a href="upload.html" style="color:var(--teal);font-weight:800">上傳工作</a> 預先匯入施工 Excel（免指派即可預存未來工作），或前往 <a href="index.html" style="color:var(--teal);font-weight:800">派工任務</a> 進行指派，或點擊 <button type="button" id="banner-history-btn" style="border:0;background:none;padding:0;color:var(--teal);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline">歷史查詢</button> 讀取雲端資料。
+      <div style="margin-top:10px"><button type="button" class="btn primary" id="banner-precreate-btn" hidden>＋ 管理員預先建立工作（免等 Excel）</button></div>
     </div>
 
     <div class="sheets-grid">
@@ -308,6 +348,93 @@
   </main>
 
   <div id="work-detail-tooltip" class="work-detail-tooltip" hidden></div>
+
+  <div id="prework-modal" class="prework-overlay" hidden>
+    <div class="prework-dialog" role="dialog" aria-modal="true" aria-labelledby="prework-modal-title">
+      <div class="prework-head">
+        <h3 id="prework-modal-title">📝 預先建立工作</h3>
+        <button type="button" class="prework-close" id="prework-close-btn" aria-label="關閉">×</button>
+      </div>
+      <form class="prework-body" id="prework-form">
+        <div class="prework-row">
+          <div class="prework-field">
+            <label for="pre-date">施工日期</label>
+            <input type="date" id="pre-date" required>
+          </div>
+          <div class="prework-field">
+            <label for="pre-zone">施工工區</label>
+            <select id="pre-zone" required></select>
+          </div>
+        </div>
+        <div class="prework-field" id="pre-custom-contract-wrap" hidden>
+          <label for="pre-custom-contract">自訂契約名稱</label>
+          <input type="text" id="pre-custom-contract" placeholder="輸入完整契約名稱">
+        </div>
+        <div class="prework-field">
+          <label>常用工項快捷詞（點擊帶入）</label>
+          <div class="pre-preset-chips" id="pre-preset-chips"></div>
+        </div>
+        <div class="prework-field">
+          <label for="pre-desc">工作內容 *</label>
+          <textarea id="pre-desc" placeholder="例如：低壓停電 變壓器更換" required></textarea>
+        </div>
+        <div class="prework-field">
+          <label>施工時段</label>
+          <div class="pre-time-pills" id="pre-time-pills">
+            <button type="button" class="pre-time-pill active" data-pre-time="08:00–17:00">日間 08:00–17:00</button>
+            <button type="button" class="pre-time-pill" data-pre-time="00:00–06:00">🌙 夜班 00:00–06:00</button>
+            <button type="button" class="pre-time-pill" data-pre-time="custom">自訂時段</button>
+          </div>
+          <input type="text" id="pre-custom-time" placeholder="例如：13:00–17:00 或 00:00–05:00" hidden>
+        </div>
+        <div class="prework-row">
+          <div class="prework-field">
+            <label for="pre-staff">預派檢驗員（選填）</label>
+            <select id="pre-staff"></select>
+          </div>
+          <div class="prework-field">
+            <label for="pre-crew">工作班名稱（選填）</label>
+            <input type="text" id="pre-crew" placeholder="未填則自動對應同工區唯一班">
+          </div>
+        </div>
+        <div class="prework-row">
+          <div class="prework-field">
+            <label for="pre-location">施工地點／圖號（選填，支援座標計算）</label>
+            <input type="text" id="pre-location" placeholder="例如：桃園區復興路 B3830GA24">
+          </div>
+          <div class="prework-field">
+            <label for="pre-note">領班／備註（選填）</label>
+            <input type="text" id="pre-note" placeholder="例如：劉領班、注意停電協調">
+          </div>
+        </div>
+        <label id="pre-standalone-wrap" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="pre-standalone">
+          作為獨立追加案件（不與 Excel 同工區工作班合併）
+        </label>
+        <div class="prework-foot">
+          <button type="button" class="btn" id="prework-cancel-btn">取消</button>
+          <button type="submit" class="btn primary" id="prework-submit-btn">儲存預建工作</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="prealign-modal" class="prework-overlay" hidden>
+    <div class="prework-dialog" role="dialog" aria-modal="true" aria-labelledby="prealign-modal-title">
+      <div class="prework-head">
+        <h3 id="prealign-modal-title">🔗 對齊 Excel 正式工作班</h3>
+        <button type="button" class="prework-close" id="prealign-close-btn" aria-label="關閉">×</button>
+      </div>
+      <div class="prework-body">
+        <div id="prealign-source-info" style="font-size:12.5px;color:var(--ink);background:#fefce8;border:1px solid #fde68a;padding:10px 12px;border-radius:8px"></div>
+        <div id="prealign-candidates-list" style="display:grid;gap:8px"></div>
+        <div class="prework-foot">
+          <button type="button" class="btn" id="prealign-standalone-btn">保留為獨立案件</button>
+          <button type="button" class="btn" id="prealign-cancel-btn">稍後再決定</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
@@ -401,6 +528,7 @@
 
       const restricted = !!window.AppCloud?.isRestrictedInspector();
       const isAssistant = !!window.AppCloud?.isAssistant();
+      const isAdmin = !!window.AppCloud?.isAdmin?.();
       const rbacBanner = $("daily-rbac-banner");
       if (rbacBanner) {
         if (isAssistant) {
@@ -417,6 +545,8 @@
       $("weather-select").disabled = isAssistant;
       $("cloud-save-daily").hidden = isAssistant;
       $("accept-form").hidden = isAssistant;
+      if ($("open-precreate-btn")) $("open-precreate-btn").hidden = !isAdmin;
+      if ($("banner-precreate-btn")) $("banner-precreate-btn").hidden = !isAdmin;
 
       // 讀取派工快照與人員出勤
       const allDailyWork = loadJson("dispatch-daily-work-v1", {});
@@ -503,17 +633,30 @@
           ? item.descriptions
           : (teamJobs.length ? teamJobs.map(j => j.description || j.workSummary) : fullList);
         const shortList = [...new Set(shortSource.map(cleanWorkSummary).filter(Boolean))];
+        const absorbed = item.absorbedPre || teamJobs.find(j => j.absorbedPre)?.absorbedPre || null;
+        if (absorbed) {
+          const lines = [];
+          if (absorbed.preDescriptions?.length) lines.push(`工作內容：${absorbed.preDescriptions.join("／")}`);
+          if (absorbed.preLocations?.length) lines.push(`地點：${absorbed.preLocations.join("；")}`);
+          if (absorbed.preTimes?.length) lines.push(`時段：${absorbed.preTimes.join("、")}`);
+          if (lines.length) fullList.push(`── 原預建紀錄（已自動補齊）：\n${lines.join("\n")}`);
+        }
         return {
           shortDesc: shortList.join("／"),
           fullDetail: fullList.join("\n──────────\n")
         };
       };
 
-      const buildRowFromItem = (item, origIdx, label, bClass) => {
+      const buildRowFromItem = (item, origIdx, label, bClass, zoneKey = "") => {
         const { shortDesc, fullDetail } = resolveItemDescriptions(item);
+        const teamJobs = rawJobsByTeam.get(`${item.contract}|||${item.crew}`) || [];
+        const preJob = teamJobs.find(j => j.preCreated);
+        const absorbed = item.absorbedPre || teamJobs.find(j => j.absorbedPre)?.absorbedPre || null;
         return {
           origIdx,
           noteKey: `${item.contract}|||${item.crew}`,
+          zoneKey: zoneKey || (STANDARD_ZONES.find(z => String(item.contract || "").includes(z.key))?.key || item.contract),
+          contract: item.contract,
           label,
           bClass,
           staffId: item.staffId || "",
@@ -523,6 +666,14 @@
           time: item.times.join("、"),
           desc: shortDesc,
           fullDetail,
+          preCreated: !!(item.preCreated || preJob),
+          preStatus: item.preStatus || preJob?.preStatus || null,
+          keepStandalone: !!(item.keepStandalone || preJob?.keepStandalone),
+          hasExplicitCrew: !!(item.hasExplicitCrew || preJob?.hasExplicitCrew),
+          alignCandidates: (item.alignCandidates?.length ? item.alignCandidates : preJob?.alignCandidates) || [],
+          absorbedPre: absorbed,
+          rawDescriptions: (item.fullDescriptions?.length ? item.fullDescriptions : teamJobs.map(j => j.description || j.workSummary)).filter(Boolean),
+          rawLocations: (item.locations?.length ? item.locations : teamJobs.map(j => j.location)).filter(Boolean),
           empty: false
         };
       };
@@ -539,15 +690,15 @@
             }
           });
           if (matched.length) {
-            matched.forEach(({ item, origIdx }) => rows.push(buildRowFromItem(item, origIdx, zone.label, zone.bClass)));
+            matched.forEach(({ item, origIdx }) => rows.push(buildRowFromItem(item, origIdx, zone.label, zone.bClass, zone.key)));
           } else {
-            rows.push({ origIdx: -1, noteKey: `zone:${zone.label}`, label: zone.label, bClass: zone.bClass, staffId: "", staffName: "", method: "", foreman: "", time: "", desc: "", fullDetail: "", empty: true });
+            rows.push({ origIdx: -1, noteKey: `zone:${zone.label}`, zoneKey: zone.key, label: zone.label, bClass: zone.bClass, staffId: "", staffName: "", method: "", foreman: "", time: "", desc: "", fullDetail: "", empty: true });
           }
         }
         // 未在 19 項內的額外契約
         items.forEach((item, idx) => {
           if (usedIndexes.has(idx)) return;
-          rows.push(buildRowFromItem(item, idx, item.contract, false));
+          rows.push(buildRowFromItem(item, idx, item.contract, false, item.contract));
         });
       } else {
         rows = items
@@ -558,6 +709,8 @@
             return buildRowFromItem(item, origIdx, info.label, info.bClass);
           });
       }
+
+      window.__dailyRenderedRowsByKey = new Map(rows.filter(r => !r.empty).map(r => [r.noteKey, r]));
 
       const tbody = $("daily-work-tbody");
       if (!rows.length) {
@@ -595,14 +748,33 @@
             }
           }
           const workText = r.desc || r.method;
+          let extraBadges = "";
+          if (r.preCreated) {
+            const statusBadge = r.preStatus === "needs_align"
+              ? (isAdmin
+                  ? `<button type="button" class="pre-badge align" data-pre-align="${esc(r.noteKey)}">🔗 對齊 Excel（${r.alignCandidates.length} 選 1）</button>`
+                  : `<span class="pre-badge draft">📝 預建（待對齊）</span>`)
+              : (r.preStatus === "standalone" || r.preStatus === "unmatched"
+                  ? `<span class="pre-badge standalone">📝 預建（獨立）</span>`
+                  : `<span class="pre-badge draft">📝 預建</span>`);
+            const opBtns = isAdmin
+              ? `<button type="button" class="pre-op-btn" data-pre-edit="${esc(r.noteKey)}" title="編輯預建工作">✎</button><button type="button" class="pre-op-btn del" data-pre-del="${esc(r.noteKey)}" title="刪除預建工作">×</button>`
+              : "";
+            extraBadges = `<span class="pre-badges-line">${statusBadge}${opBtns}</span>`;
+          } else if (r.absorbedPre) {
+            extraBadges = `<span class="pre-badges-line"><span class="pre-badge absorbed" title="已自動補齊管理員預建工作">✓ 已補齊</span></span>`;
+          }
+          const zoneAddBtn = isAdmin
+            ? `<button type="button" class="zone-add-pre-btn" data-precreate-zone="${esc(r.zoneKey || r.label)}" title="於 ${esc(r.label)} 預先建立工作">＋</button>`
+            : "";
           const hasCustomNote = Object.prototype.hasOwnProperty.call(workNotes, r.noteKey);
           const noteVal = hasCustomNote ? workNotes[r.noteKey] : (r.foreman || "");
           const notePlaceholder = r.foreman ? `領班：${r.foreman}` : "";
           return `
             <tr class="${r.empty ? "empty-row" : ""}">
-              <td class="zone-cell${r.bClass ? " zone-b" : ""}">${esc(r.label)}</td>
+              <td class="zone-cell${r.bClass ? " zone-b" : ""}">${esc(r.label)}${zoneAddBtn}</td>
               ${inspectorHtml}
-              <td class="text-left${r.fullDetail ? " work-desc-cell" : ""}"${r.fullDetail ? ` data-full-detail="${esc(r.fullDetail)}"` : ""}>${esc(workText)}</td>
+              <td class="text-left${r.fullDetail ? " work-desc-cell" : ""}"${r.fullDetail ? ` data-full-detail="${esc(r.fullDetail)}"` : ""}>${esc(workText)}${extraBadges}</td>
               <td class="time-cell${isNightTime(r.time) ? " time-night" : ""}">${esc(r.time)}</td>
               <td><input type="text" class="work-note-input" data-note-key="${esc(r.noteKey)}" value="${esc(noteVal)}" placeholder="${esc(notePlaceholder)}" aria-label="備註"${isAssistant ? " disabled" : ""}></td>
               ${leaveHtml}
@@ -633,7 +805,7 @@
       const today = todayIso();
       const rowByDate = new Map(rows.map(r => [r.work_date, r]));
       const windowDates = [];
-      for (let offset = -3; offset <= 3; offset++) {
+      for (let offset = -2; offset <= 3; offset++) {
         windowDates.push(shiftIsoDate(today, offset));
       }
       const windowSet = new Set(windowDates);
@@ -642,7 +814,7 @@
         ? `<button type="button" class="cloud-date-pill" data-open-history="1">⋯ 更多歷史${outsideCount > 0 ? `（+${outsideCount}）` : ""}</button>`
         : "";
       bar.hidden = false;
-      bar.innerHTML = `<span class="cloud-dates-title">📅 近 7 日工作（前 3 日～後 3 日）：</span>` + windowDates.map(dateStr => {
+      bar.innerHTML = `<span class="cloud-dates-title">📅 近 6 日工作（前 2 日～後 3 日）：</span>` + windowDates.map(dateStr => {
         const row = rowByDate.get(dateStr);
         const [, m, d] = dateStr.split("-").map(Number);
         const yRoc = Number(dateStr.slice(0, 4)) - 1911;
@@ -654,7 +826,12 @@
           tag = `<span class="cloud-date-tag empty">無資料</span>`;
         } else {
           const stats = row.assignmentStats || window.AppCloud.getDispatchAssignmentStats(row.payload?.jobs, row.payload?.assignments);
-          if (stats.fullyAssigned) {
+          if (row.preOnly) {
+            const sub = stats.fullyAssigned ? "(已派)" : (stats.assignedTeams > 0 ? ` ${stats.assignedTeams}/${stats.totalTeams}` : "");
+            tag = `<span class="cloud-date-tag pre">📝 預建${sub}</span>`;
+          } else if (row.needsAlignCount > 0) {
+            tag = `<span class="cloud-date-tag pending">🔗 待對齊(${row.needsAlignCount})</span>`;
+          } else if (stats.fullyAssigned) {
             tag = `<span class="cloud-date-tag assigned">✓ 已排工</span>`;
           } else if (stats.assignedTeams > 0) {
             tag = `<span class="cloud-date-tag pending">⏳ 待指派 ${stats.assignedTeams}/${stats.totalTeams}</span>`;
@@ -1140,6 +1317,7 @@
         }
       });
       $("daily-work-tbody").addEventListener("click", e => {
+        if (e.target.closest("button, select, input")) return;
         const cell = e.target.closest("td[data-full-detail]");
         if (!cell) return;
         if (pinnedTooltipCell === cell) unpinAndHideTooltip();
@@ -1188,6 +1366,244 @@
         activeTooltipCell = null;
       }, true);
     }
+
+    // 管理員「預先建立工作」與「對齊 Excel 工作班」互動邏輯
+    const getZoneDefs = () => window.AppCloud?.STANDARD_ZONE_DEFS || STANDARD_ZONES.map(z => ({ ...z, defaultContract: `115年度${z.key}`, presets: [] }));
+    let editingPreTeamKey = "";
+    let aligningPreTeamKey = "";
+
+    function renderPrePresetChips(zoneKey) {
+      const chipsEl = $("pre-preset-chips");
+      if (!chipsEl) return;
+      const def = getZoneDefs().find(z => z.key === zoneKey);
+      const presets = def?.presets || ["低壓停電", "變壓器更換", "高壓停電", "人手孔加固", "檢點維護"];
+      chipsEl.innerHTML = presets.map(p => `<button type="button" class="pre-chip" data-pre-chip="${esc(p)}">＋ ${esc(p)}</button>`).join("");
+    }
+
+    function setPreModalTime(timeStr) {
+      const pills = document.querySelectorAll?.("#pre-time-pills [data-pre-time]") || [];
+      const customInp = $("pre-custom-time");
+      const val = String(timeStr || "08:00–17:00").trim();
+      const matched = val === "08:00–17:00" || val === "00:00–06:00";
+      pills.forEach(b => b.classList?.toggle?.("active", matched ? b.dataset.preTime === val : b.dataset.preTime === "custom"));
+      if (customInp) {
+        customInp.hidden = matched;
+        customInp.value = matched ? "" : val;
+      }
+    }
+
+    function getPreModalTime() {
+      const pills = [...(document.querySelectorAll?.("#pre-time-pills [data-pre-time]") || [])];
+      const active = pills.find(b => b.classList?.contains?.("active"));
+      if (active && active.dataset.preTime !== "custom") return active.dataset.preTime;
+      return ($("pre-custom-time")?.value || "").trim() || "08:00–17:00";
+    }
+
+    function hasFormalRawJobsForDate(dateStr) {
+      const cacheDay = loadJson("dispatch-session-cache-v1", {})[dateStr];
+      const histRow = window.AppCloud?.getSnapshot?.()?.historyRows?.find(r => r.work_date === dateStr);
+      const jobs = cacheDay?.jobs?.length ? cacheDay.jobs : (histRow?.payload?.jobs || []);
+      return !!(histRow?.hasRawUpload || jobs.some(j => j && !j.preCreated));
+    }
+
+    function openPreworkModal({ zoneKey = "", editRow = null } = {}) {
+      if (!window.AppCloud?.isAdmin?.()) return;
+      const modal = $("prework-modal");
+      if (!modal) return;
+      const defs = getZoneDefs();
+      const zoneSel = $("pre-zone");
+      zoneSel.innerHTML = defs.map(z => `<option value="${esc(z.key)}">${esc(z.label)}</option>`).join("")
+        + `<option value="__custom__">其他自訂契約…</option>`;
+
+      const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
+      const staffList = rosterData.roster || [];
+      $("pre-staff").innerHTML = `<option value="">-- 暫不指派（留給日後或自動派工） --</option>`
+        + staffList.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+
+      const targetDate = editRow ? currentDate : currentDate;
+      $("pre-date").value = targetDate;
+
+      if (editRow) {
+        editingPreTeamKey = editRow.noteKey;
+        $("prework-modal-title").textContent = "✎ 編輯預先建立工作";
+        const matchedDef = defs.find(z => String(editRow.contract || "").includes(z.key));
+        if (matchedDef) {
+          zoneSel.value = matchedDef.key;
+          $("pre-custom-contract-wrap").hidden = true;
+          $("pre-custom-contract").value = "";
+        } else {
+          zoneSel.value = "__custom__";
+          $("pre-custom-contract-wrap").hidden = false;
+          $("pre-custom-contract").value = editRow.contract || "";
+        }
+        $("pre-desc").value = (editRow.rawDescriptions || []).join("\n") || editRow.desc || "";
+        setPreModalTime(editRow.time || "08:00–17:00");
+        $("pre-staff").value = editRow.staffId || "";
+        $("pre-crew").value = editRow.hasExplicitCrew ? (editRow.method || "") : "";
+        $("pre-location").value = (editRow.rawLocations || []).join("；");
+        const workNotesAll = loadJson("dispatch-work-notes-v1", {});
+        $("pre-note").value = (workNotesAll[targetDate] || {})[editRow.noteKey] || "";
+        $("pre-standalone").checked = !!editRow.keepStandalone;
+      } else {
+        editingPreTeamKey = "";
+        $("prework-modal-title").textContent = "📝 預先建立工作";
+        const matchedDef = defs.find(z => z.key === zoneKey || z.label === zoneKey);
+        zoneSel.value = matchedDef ? matchedDef.key : defs[0].key;
+        $("pre-custom-contract-wrap").hidden = true;
+        $("pre-custom-contract").value = "";
+        $("pre-desc").value = "";
+        setPreModalTime("08:00–17:00");
+        $("pre-staff").value = "";
+        $("pre-crew").value = "";
+        $("pre-location").value = "";
+        $("pre-note").value = "";
+        $("pre-standalone").checked = false;
+      }
+
+      renderPrePresetChips(zoneSel.value);
+      modal.hidden = false;
+    }
+
+    function openPreAlignModal(row) {
+      if (!window.AppCloud?.isAdmin?.() || !row) return;
+      const modal = $("prealign-modal");
+      if (!modal) return;
+      aligningPreTeamKey = row.noteKey;
+      $("prealign-source-info").innerHTML = `<strong>預建工作：</strong>${esc(row.label)} · ${esc(row.desc || row.method)}${row.staffName ? ` · 檢驗員：<strong>${esc(row.staffName)}</strong>` : ""}`;
+      const cands = row.alignCandidates || [];
+      $("prealign-candidates-list").innerHTML = cands.map(c => `
+        <div class="prealign-item">
+          <div>
+            <div style="font-weight:800;font-size:13px;color:var(--navy)">${esc(c.crew)} <span style="font-weight:600;color:var(--teal);font-size:12px">${esc(c.time)}</span></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(c.summary || "（未填工作內容）")}</div>
+          </div>
+          <button type="button" class="btn primary" data-align-target="${esc(c.teamKey)}">併入此班</button>
+        </div>
+      `).join("");
+      modal.hidden = false;
+    }
+
+    $("open-precreate-btn")?.addEventListener("click", () => openPreworkModal());
+    $("banner-precreate-btn")?.addEventListener("click", () => openPreworkModal());
+    $("prework-close-btn")?.addEventListener("click", () => { $("prework-modal").hidden = true; });
+    $("prework-cancel-btn")?.addEventListener("click", () => { $("prework-modal").hidden = true; });
+    $("prealign-close-btn")?.addEventListener("click", () => { $("prealign-modal").hidden = true; });
+    $("prealign-cancel-btn")?.addEventListener("click", () => { $("prealign-modal").hidden = true; });
+
+    $("pre-zone")?.addEventListener("change", e => {
+      const isCustom = e.target.value === "__custom__";
+      $("pre-custom-contract-wrap").hidden = !isCustom;
+      renderPrePresetChips(e.target.value);
+    });
+
+    $("pre-preset-chips")?.addEventListener("click", e => {
+      const chip = e.target.closest("[data-pre-chip]");
+      if (!chip) return;
+      const word = chip.dataset.preChip;
+      const cur = $("pre-desc").value.trim();
+      if (!cur) $("pre-desc").value = word;
+      else if (!cur.includes(word)) $("pre-desc").value = `${cur} ${word}`;
+      $("pre-desc").focus();
+    });
+
+    $("pre-time-pills")?.addEventListener("click", e => {
+      const btn = e.target.closest("[data-pre-time]");
+      if (!btn) return;
+      if (btn.dataset.preTime === "custom") {
+        (document.querySelectorAll?.("#pre-time-pills [data-pre-time]") || []).forEach(b => b.classList?.toggle?.("active", b === btn));
+        $("pre-custom-time").hidden = false;
+        $("pre-custom-time").focus();
+      } else {
+        setPreModalTime(btn.dataset.preTime);
+      }
+    });
+
+    $("prework-form")?.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!window.AppCloud?.isAdmin?.()) return;
+      const targetDate = $("pre-date").value || currentDate;
+      const zoneVal = $("pre-zone").value;
+      const def = getZoneDefs().find(z => z.key === zoneVal);
+      const contract = zoneVal === "__custom__" ? $("pre-custom-contract").value.trim() : (def?.defaultContract || zoneVal);
+      const btn = $("prework-submit-btn");
+      if (btn) btn.disabled = true;
+      setDailyCloudStatus("正在儲存預先建立工作…", "");
+      const res = await window.AppCloud.upsertPreCreatedJob(targetDate, {
+        contract,
+        description: $("pre-desc").value,
+        time: getPreModalTime(),
+        staffId: $("pre-staff").value,
+        crew: $("pre-crew").value,
+        location: $("pre-location").value,
+        note: $("pre-note").value,
+        keepStandalone: $("pre-standalone").checked,
+        editTeamKey: editingPreTeamKey
+      });
+      if (btn) btn.disabled = false;
+      if (res?.error) {
+        setDailyCloudStatus(`儲存預建工作失敗：${res.error.message}`, "error");
+        return;
+      }
+      $("prework-modal").hidden = true;
+      currentDate = targetDate;
+      localStorage.setItem("dispatch-active-date-v1", currentDate);
+      renderPage();
+      setDailyCloudStatus("✓ 已儲存預先建立工作", "ok");
+    });
+
+    $("daily-work-tbody").addEventListener("click", async e => {
+      const addBtn = e.target.closest("button[data-precreate-zone]");
+      if (addBtn) {
+        openPreworkModal({ zoneKey: addBtn.dataset.precreateZone });
+        return;
+      }
+      const editBtn = e.target.closest("button[data-pre-edit]");
+      if (editBtn) {
+        const row = window.__dailyRenderedRowsByKey?.get(editBtn.dataset.preEdit);
+        if (row) openPreworkModal({ editRow: row });
+        return;
+      }
+      const alignBtn = e.target.closest("button[data-pre-align]");
+      if (alignBtn) {
+        const row = window.__dailyRenderedRowsByKey?.get(alignBtn.dataset.preAlign);
+        if (row) openPreAlignModal(row);
+        return;
+      }
+      const delBtn = e.target.closest("button[data-pre-del]");
+      if (delBtn) {
+        if (!window.AppCloud?.isAdmin?.()) return;
+        const tk = delBtn.dataset.preDel;
+        const row = window.__dailyRenderedRowsByKey?.get(tk);
+        if (typeof confirm === "function" && !confirm(`確定要刪除「${row?.label || ""}／${row?.desc || row?.method || ""}」預建工作嗎？`)) return;
+        setDailyCloudStatus("正在刪除預建工作…", "");
+        const res = await window.AppCloud.deletePreCreatedTeam(currentDate, tk);
+        if (res?.error) setDailyCloudStatus(`刪除失敗：${res.error.message}`, "error");
+        else { renderPage(); setDailyCloudStatus("✓ 已刪除預建工作", "ok"); }
+      }
+    });
+
+    $("prealign-candidates-list")?.addEventListener("click", async e => {
+      const btn = e.target.closest("button[data-align-target]");
+      if (!btn || !aligningPreTeamKey) return;
+      setDailyCloudStatus("正在對齊正式工作班…", "");
+      const res = await window.AppCloud.alignPreCreatedTeam(currentDate, aligningPreTeamKey, btn.dataset.alignTarget);
+      if (res?.error) { setDailyCloudStatus(`對齊失敗：${res.error.message}`, "error"); return; }
+      $("prealign-modal").hidden = true;
+      aligningPreTeamKey = "";
+      renderPage();
+      setDailyCloudStatus("✓ 已對齊並完成補齊", "ok");
+    });
+
+    $("prealign-standalone-btn")?.addEventListener("click", async () => {
+      if (!aligningPreTeamKey) return;
+      setDailyCloudStatus("正在設為獨立案件…", "");
+      const res = await window.AppCloud.alignPreCreatedTeam(currentDate, aligningPreTeamKey, "__standalone__");
+      if (res?.error) { setDailyCloudStatus(`設定失敗：${res.error.message}`, "error"); return; }
+      $("prealign-modal").hidden = true;
+      aligningPreTeamKey = "";
+      renderPage();
+      setDailyCloudStatus("✓ 已設為獨立案件", "ok");
+    });
 
     renderPage();
     window.AppCloud?.initReady?.then(() => {

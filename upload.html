@@ -118,7 +118,7 @@
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.4.1</span>
+      <span class="app-ver-badge">V3.5</span>
     </nav>
   </header>
 
@@ -482,11 +482,13 @@
         const jobs = row.payload?.jobs || [];
         const crewCount = new Set(jobs.map(j => `${j.contract}|||${j.crew}`)).size;
         const stats = row.assignmentStats || window.AppCloud.getDispatchAssignmentStats(jobs, row.payload?.assignments);
-        const statusBadge = stats.fullyAssigned
-          ? `<span class="badge assigned">✓ 已排工</span>`
-          : stats.assignedTeams > 0
-            ? `<span class="badge pending">⏳ 待指派（已派 ${stats.assignedTeams}/${stats.totalTeams}）</span>`
-            : `<span class="badge pending">⏳ 待指派（已預存）</span>`;
+        const statusBadge = row.preOnly
+          ? `<span class="badge pending" style="background:#eef2ff;color:#4338ca">📝 管理員預建（待匯入 Excel）</span>`
+          : stats.fullyAssigned
+            ? `<span class="badge assigned">✓ 已排工</span>`
+            : stats.assignedTeams > 0
+              ? `<span class="badge pending">⏳ 待指派（已派 ${stats.assignedTeams}/${stats.totalTeams}）</span>`
+              : `<span class="badge pending">⏳ 待指派（已預存）</span>`;
         const timeStr = row.updated_at ? new Date(row.updated_at).toLocaleString("zh-TW", { hour12: false }) : "—";
         const assignBtn = admin
           ? `<a class="btn primary" href="index.html?date=${encodeURIComponent(row.work_date)}">⚡ 前往派工指派</a>`

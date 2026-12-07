@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.4.1";
+  window.APP_VERSION = "V3.5";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -56,6 +56,85 @@
     return rank < 10 ? "A" : rank < 13 ? "B" : "C";
   };
 
+  const STANDARD_ZONE_DEFS = [
+    { key: "桃園區配電線路設備維護暨事故搶修工作", label: "市巡(桃園)", defaultContract: "115年度桃園區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "蘆竹區配電線路設備維護暨事故搶修工作", label: "市巡(蘆竹)", defaultContract: "115年度蘆竹區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "龜山區配電線路設備維護暨事故搶修工作", label: "市巡(龜山)", defaultContract: "115年度龜山區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "八德區配電線路設備維護暨事故搶修工作", label: "市巡(八德)", defaultContract: "115年度八德區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "乙工區配電線路設備維護暨事故搶修工作", label: "東巡(乙工區)", defaultContract: "115年度乙工區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "大園區配電線路設備維護暨事故搶修工作", label: "西巡(大園)", defaultContract: "115年度大園區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "中壢區配電線路設備維護暨事故搶修工作", label: "西巡(中壢)", defaultContract: "115年度中壢區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "觀音區配電線路設備維護暨事故搶修工作", label: "西巡(觀音)", defaultContract: "115年度觀音區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "丁工區配電線路設備維護暨事故搶修工作", label: "南巡(丁工區)", defaultContract: "115年度丁工區配電線路設備維護暨事故搶修工作", bClass: false, presets: ["低壓停電", "變壓器更換", "高壓停電", "線路遷移", "開關更換", "新建工程", "搶修修復", "樹竹修剪"] },
+    { key: "變壓器現場停電檢測工作", label: "變壓器檢測", defaultContract: "115年度變壓器現場停電檢測工作", bClass: false, presets: ["變壓器現場停電檢測", "低壓停電", "紅外線複測"] },
+    { key: "甲工區人手孔加固維護工作", label: "甲(加固)", defaultContract: "115年度甲工區人手孔加固維護工作", bClass: true, presets: ["人手孔加固", "人手孔蓋周邊整修加固", "人手孔蓋降埋", "人手孔蓋提升", "埋引流管"] },
+    { key: "乙工區人手孔加固維護工作", label: "乙(加固)", defaultContract: "115年度乙工區人手孔加固維護工作", bClass: true, presets: ["人手孔加固", "人手孔蓋周邊整修加固", "人手孔蓋降埋", "人手孔蓋提升", "埋引流管"] },
+    { key: "丙工區人手孔加固維護工作", label: "丙(加固)", defaultContract: "115年度丙工區人手孔加固維護工作", bClass: true, presets: ["人手孔加固", "人手孔蓋周邊整修加固", "人手孔蓋降埋", "人手孔蓋提升", "埋引流管"] },
+    { key: "自動化開關設備檢點維護工作", label: "自動化開關設備檢點", defaultContract: "115年度自動化開關設備檢點維護工作", bClass: false, presets: ["配電線路自動化開關設備檢點維護", "FTU檢點測試", "開關控制器維護"] },
+    { key: "甲工區人手孔及配電場所設備檢點維護工作", label: "人手孔檢點(甲)", defaultContract: "115年度甲工區人手孔及配電場所設備檢點維護工作", bClass: false, presets: ["人手孔檢點.紅外線攝影分析.DAMS輸入", "人手孔檢點.標示牌檢點.平整度量測", "人手孔清淤", "配電室檢點"] },
+    { key: "乙工區人手孔及配電場所設備檢點維護工作", label: "人手孔檢點(乙)", defaultContract: "115年度乙工區人手孔及配電場所設備檢點維護工作", bClass: false, presets: ["人手孔檢點.紅外線攝影分析.DAMS輸入", "人手孔檢點.標示牌檢點.平整度量測", "人手孔清淤", "配電室檢點"] },
+    { key: "設備油漆及美化工作", label: "油漆美化工程", defaultContract: "115年度設備油漆及美化工作", bClass: false, presets: ["電桿油漆", "亭置式變壓器油漆美化", "開關箱油漆美化"] },
+    { key: "人手孔及配電場所防水維護", label: "防水維護作業", defaultContract: "115年度人手孔及配電場所防水維護", bClass: false, presets: ["配電場所維護(防水白蟻)", "配電場所維護(清理)", "配電場所維護(圍籬)", "人手孔防水止漏"] },
+    { key: "電桿牌裝設暨桿上設備檢點維護工作", label: "桿上設備點檢", defaultContract: "115年度電桿牌裝設暨桿上設備檢點維護工作", bClass: false, presets: ["桿上設備檢點.紅外線攝影分析.DAMS輸入", "電桿牌裝設", "紅外線異常複查"] }
+  ];
+
+  const TAIWAN_GRID_BASELINES = { S: [10000, 2894000], Y: [275000, 2564000], X: [275000, 2614000], Z: [10000, 2675800] };
+  ["_ABC", "_DEF", "_GH_", "JKL_", "MNO_", "PQR_", "_TU_", "_VW"].forEach((row, rIdx) => {
+    [...row].forEach((ch, cIdx) => {
+      if (/[A-Z]/.test(ch)) TAIWAN_GRID_BASELINES[ch] = [10000 + (cIdx + 1) * 80000, 2800000 - (rIdx + 1) * 50000];
+    });
+  });
+
+  function decodeGridCode(rawCode) {
+    const code = String(rawCode || "").replace(/[\s\u200b\ufeff]+/g, "").toUpperCase();
+    const m = code.match(/^([A-HJ-Z])(\d{2})(\d{2})([A-H])([A-E])(\d)(\d)(?:(\d)(\d))?$/);
+    if (!m) return null;
+    let [, sector, eastMap, northMap, eastLetter, northLetter, east10, north10, east1, north1] = m;
+    const base = TAIWAN_GRID_BASELINES[sector];
+    if (!base) return null;
+    if (sector === "Z") eastMap = String(50 + (Number(eastMap) + 50) % 100);
+    let east = base[0] + 800 * Number(eastMap) + 100 * (eastLetter.charCodeAt(0) - 65) + 10 * Number(east10);
+    let north = base[1] + 500 * Number(northMap) + 100 * (northLetter.charCodeAt(0) - 65) + 10 * Number(north10);
+    const precision = east1 !== undefined ? 1 : 10;
+    if (east1 !== undefined) {
+      east += Number(east1);
+      north += Number(north1);
+    }
+    return { x: east + precision / 2, y: north + precision / 2, crs: "TWD67 TM2", precision };
+  }
+
+  function extractAndDecodeGridCodes(workContent, location) {
+    const found = [];
+    const seen = new Set();
+    const norm = v => String(v || "").replace(/[\s\u200b\ufeff]+/g, "").toUpperCase();
+    const add = (rawCode, expanded = false) => {
+      const code = norm(rawCode);
+      if (!code || seen.has(code)) return;
+      seen.add(code);
+      const decoded = decodeGridCode(code);
+      const item = { code, expanded: !!expanded, representative: found.length === 0 };
+      if (decoded) item.gridCoordinate = decoded;
+      found.push(item);
+    };
+
+    const fullRe = /(?<![A-Z0-9])[A-Z]\s*\d{4}\s*[A-Z]{2}\s*\d{2}(?:\s*\d{2})?(?![A-Z0-9])/gi;
+    for (const m of String(workContent || "").matchAll(fullRe)) add(m[0], false);
+
+    const tokRe = /(?<![A-Z0-9])(?:[A-Z]\s*\d{4}\s*[A-Z]{2}\s*\d{2}(?:\s*\d{2})?|[A-Z]{2}\s*\d{2}(?:\s*\d{2})?)(?![A-Z0-9])/gi;
+    let lastPrefix = null;
+    for (const m of String(location || "").matchAll(tokRe)) {
+      const token = norm(m[0]);
+      if (/^[A-Z]\d{4}[A-Z]{2}\d{2}(?:\d{2})?$/.test(token)) {
+        add(token, false);
+        lastPrefix = token.slice(0, 5);
+      } else if (lastPrefix) {
+        const expanded = lastPrefix + token;
+        if (/^[A-Z]\d{4}[A-Z]{2}\d{2}(?:\d{2})?$/.test(expanded)) add(expanded, true);
+      }
+    }
+    return found;
+  }
+
   function cleanWorkSummary(rawText) {
     const firstLine = String(rawText || "").split(/\r?\n/).map(s => s.trim()).find(Boolean) || "";
     if (!firstLine) return "";
@@ -63,6 +142,199 @@
     cleaned = cleaned.replace(/\s*[:：]?\s*[（(]\s*(?:(?:施工)?地點\s*[:：]?|[^)）]*(?:[A-Z]\d{4}[A-Z]{2}\d{2}|#\d+|幹|分線)).*$/u, "");
     cleaned = cleaned.replace(/[\s.:：,，;；]+$/u, "").trim();
     return cleaned || firstLine;
+  }
+
+  function matchZoneKey(contract) {
+    const raw = String(contract || "").trim();
+    const found = STANDARD_ZONE_DEFS.find(z => raw.includes(z.key));
+    return found ? found.key : raw;
+  }
+
+  function normalizeCrewVariants(crewName) {
+    const raw = String(crewName || "").trim();
+    if (!raw || /^預建班-\d+$/u.test(raw)) return [];
+    const base = raw.replace(/[()（）\[\]【】\s\-_]/g, "").replace(/(?:班|組)$/u, "").toLowerCase();
+    const noCode = base.replace(/^(?:ct|[wt])\d+/i, "");
+    return [...new Set([base, noCode].filter(Boolean))];
+  }
+
+  function mergePreCreatedWithRaw({ rawJobs, dispJobs, assignments, manualAssignments, workNotes } = {}) {
+    const rawList = Array.isArray(rawJobs) ? rawJobs : [];
+    const dispList = Array.isArray(dispJobs) ? dispJobs : [];
+    const rawFormal = rawList.filter(j => j && !j.preCreated);
+    const dispFormal = dispList.filter(j => j && !j.preCreated);
+    const formalRawJobs = (rawFormal.length ? rawFormal : dispFormal).map(j => ({ ...j }));
+    const preJobs = dispList.filter(j => j && j.preCreated && !j.absorbedByTeamKey).map(j => ({ ...j }));
+
+    const nextAssignments = { ...(assignments && typeof assignments === "object" ? assignments : {}) };
+    const nextManual = { ...(manualAssignments && typeof manualAssignments === "object" ? manualAssignments : {}) };
+    const nextNotes = { ...(workNotes && typeof workNotes === "object" ? workNotes : {}) };
+    const migratedNotes = {};
+    const absorbedMap = {};
+    let didAutoAbsorb = false;
+
+    if (!formalRawJobs.length) {
+      const draftJobs = preJobs.map(j => ({ ...j, preStatus: "draft" }));
+      return {
+        jobs: draftJobs,
+        keptPreJobs: draftJobs,
+        assignments: nextAssignments,
+        manualAssignments: nextManual,
+        workNotes: nextNotes,
+        migratedNotes,
+        absorbedMap,
+        didAutoAbsorb: false,
+        hasRawUpload: false,
+        preOnly: draftJobs.length > 0,
+        needsAlignCount: 0
+      };
+    }
+
+    // 保留正式工作中已記錄的 absorbedPre
+    const excelGroupMap = new Map();
+    for (const j of formalRawJobs) {
+      const teamKey = `${j.contract}|||${j.crew}`;
+      if (!excelGroupMap.has(teamKey)) {
+        excelGroupMap.set(teamKey, {
+          teamKey,
+          contract: j.contract,
+          crew: j.crew,
+          zoneKey: matchZoneKey(j.contract),
+          jobs: []
+        });
+      }
+      excelGroupMap.get(teamKey).jobs.push(j);
+      if (j.absorbedPre && !absorbedMap[teamKey]) {
+        absorbedMap[teamKey] = j.absorbedPre;
+      }
+    }
+    const excelTeams = [...excelGroupMap.values()];
+
+    const preGroupMap = new Map();
+    for (const j of preJobs) {
+      const teamKey = `${j.contract}|||${j.crew}`;
+      if (!preGroupMap.has(teamKey)) {
+        preGroupMap.set(teamKey, {
+          teamKey,
+          contract: j.contract,
+          crew: j.crew,
+          zoneKey: matchZoneKey(j.contract),
+          hasExplicitCrew: !!j.hasExplicitCrew,
+          keepStandalone: !!j.keepStandalone,
+          jobs: []
+        });
+      } else {
+        const g = preGroupMap.get(teamKey);
+        g.hasExplicitCrew = g.hasExplicitCrew || !!j.hasExplicitCrew;
+        g.keepStandalone = g.keepStandalone || !!j.keepStandalone;
+      }
+      preGroupMap.get(teamKey).jobs.push(j);
+    }
+    const preTeams = [...preGroupMap.values()];
+
+    const preCountByZone = new Map();
+    for (const pt of preTeams) {
+      if (pt.keepStandalone) continue;
+      preCountByZone.set(pt.zoneKey, (preCountByZone.get(pt.zoneKey) || 0) + 1);
+    }
+
+    const claimedExcelKeys = new Set();
+    const keptPreJobs = [];
+    let needsAlignCount = 0;
+
+    for (const pt of preTeams) {
+      if (pt.keepStandalone) {
+        pt.jobs.forEach(j => keptPreJobs.push({ ...j, preStatus: "standalone", alignCandidates: [] }));
+        continue;
+      }
+
+      const zoneCandidates = excelTeams.filter(et => et.zoneKey === pt.zoneKey);
+      if (!zoneCandidates.length) {
+        pt.jobs.forEach(j => keptPreJobs.push({ ...j, preStatus: "unmatched", alignCandidates: [] }));
+        continue;
+      }
+
+      const unclaimed = zoneCandidates.filter(et => !claimedExcelKeys.has(et.teamKey));
+      let matchedTarget = null;
+
+      if (pt.hasExplicitCrew) {
+        const preVariants = normalizeCrewVariants(pt.crew);
+        if (preVariants.length) {
+          const exactMatches = unclaimed.filter(et => {
+            const ev = normalizeCrewVariants(et.crew);
+            return preVariants.some(pv => ev.includes(pv));
+          });
+          if (exactMatches.length === 1) {
+            matchedTarget = exactMatches[0];
+          } else if (!exactMatches.length) {
+            const fuzzyMatches = unclaimed.filter(et => {
+              const ev = normalizeCrewVariants(et.crew);
+              return preVariants.some(pv => ev.some(e => e.includes(pv) || pv.includes(e)));
+            });
+            if (fuzzyMatches.length === 1) matchedTarget = fuzzyMatches[0];
+          }
+        }
+      } else if (zoneCandidates.length === 1 && preCountByZone.get(pt.zoneKey) === 1 && unclaimed.length === 1) {
+        matchedTarget = unclaimed[0];
+      }
+
+      if (matchedTarget) {
+        claimedExcelKeys.add(matchedTarget.teamKey);
+        didAutoAbsorb = true;
+        if (pt.teamKey !== matchedTarget.teamKey) {
+          if (nextAssignments[pt.teamKey]?.staffId && !nextAssignments[matchedTarget.teamKey]?.staffId) {
+            nextAssignments[matchedTarget.teamKey] = { ...nextAssignments[pt.teamKey], manual: true };
+          }
+          if (nextManual[pt.teamKey] && !nextManual[matchedTarget.teamKey]) {
+            nextManual[matchedTarget.teamKey] = nextManual[pt.teamKey];
+          }
+          delete nextAssignments[pt.teamKey];
+          delete nextManual[pt.teamKey];
+
+          if (nextNotes[pt.teamKey] && !nextNotes[matchedTarget.teamKey]) {
+            nextNotes[matchedTarget.teamKey] = nextNotes[pt.teamKey];
+            migratedNotes[matchedTarget.teamKey] = nextNotes[pt.teamKey];
+          }
+          delete nextNotes[pt.teamKey];
+        }
+        absorbedMap[matchedTarget.teamKey] = {
+          fromTeamKey: pt.teamKey,
+          fromCrew: pt.crew,
+          preDescriptions: [...new Set(pt.jobs.map(j => String(j.description || j.workSummary || "").trim()).filter(Boolean))],
+          preLocations: [...new Set(pt.jobs.map(j => String(j.location || "").trim()).filter(Boolean))],
+          preTimes: [...new Set(pt.jobs.map(j => String(j.time || "").trim()).filter(Boolean))]
+        };
+      } else {
+        needsAlignCount++;
+        const alignCandidates = zoneCandidates.map(et => ({
+          teamKey: et.teamKey,
+          contract: et.contract,
+          crew: et.crew,
+          summary: [...new Set(et.jobs.map(j => cleanWorkSummary(j.workSummary || j.description)).filter(Boolean))].join("／"),
+          time: [...new Set(et.jobs.map(j => j.time).filter(Boolean))].join("、")
+        }));
+        pt.jobs.forEach(j => keptPreJobs.push({ ...j, preStatus: "needs_align", alignCandidates }));
+      }
+    }
+
+    const enrichedFormal = formalRawJobs.map(j => {
+      const tk = `${j.contract}|||${j.crew}`;
+      return absorbedMap[tk] ? { ...j, absorbedPre: absorbedMap[tk] } : j;
+    });
+
+    return {
+      jobs: [...enrichedFormal, ...keptPreJobs],
+      keptPreJobs,
+      assignments: nextAssignments,
+      manualAssignments: nextManual,
+      workNotes: nextNotes,
+      migratedNotes,
+      absorbedMap,
+      didAutoAbsorb,
+      hasRawUpload: true,
+      preOnly: false,
+      needsAlignCount
+    };
   }
 
   function buildDailyWorkItemsFromPayload(payload, fallbackRoster, fallbackArchivedRoster) {
@@ -87,6 +359,8 @@
       const resolvedName = activeStaff
         ? activeStaff.name
         : (archivedStaff ? archivedStaff.name : (saved.staffId ? (saved.staffName || null) : null));
+      const preJob = team.jobs.find(j => j.preCreated);
+      const absorbedJob = team.jobs.find(j => j.absorbedPre);
       return {
         order: idx + 1,
         category: workCategory(team.contract),
@@ -101,7 +375,13 @@
         descriptions: [...new Set(team.jobs.map(j => cleanWorkSummary(j.workSummary || j.description)).filter(Boolean))],
         fullDescriptions: [...new Set(team.jobs.map(j => String(j.description || j.workSummary || "").trim()).filter(Boolean))],
         locations: [...new Set(team.jobs.map(j => j.location).filter(Boolean))],
-        jobCount: team.jobs.length
+        jobCount: team.jobs.length,
+        preCreated: !!preJob,
+        preStatus: preJob?.preStatus || (preJob ? "draft" : null),
+        keepStandalone: !!preJob?.keepStandalone,
+        hasExplicitCrew: !!preJob?.hasExplicitCrew,
+        alignCandidates: Array.isArray(preJob?.alignCandidates) ? preJob.alignCandidates : [],
+        absorbedPre: absorbedJob?.absorbedPre || null
       };
     });
   }
@@ -1277,28 +1557,51 @@
       return { error, savedDates: [] };
     }
 
-    // 智慧合併（選項 B）：只讀取既有的 daily_dispatches 指派結果，不覆蓋主管已排好的指派
-    const { data: existingDispatches } = await cloudState.supabase
-      .from("daily_dispatches")
-      .select("work_date,first_staff,weather,proximity_km,assignments,manual_assignments")
-      .in("work_date", dates);
+    // 智慧合併（三段式）：讀取既有 daily_dispatches（含預先建立工作與指派）及 daily_work_notes 進行合併
+    const [{ data: existingDispatches }, { data: existingNotes }] = await Promise.all([
+      cloudState.supabase
+        .from("daily_dispatches")
+        .select("work_date,first_staff,weather,proximity_km,jobs,assignments,manual_assignments")
+        .in("work_date", dates),
+      cloudState.supabase
+        .from("daily_work_notes")
+        .select("work_date,team_key,note")
+        .in("work_date", dates)
+    ]);
     const dispByDate = new Map((existingDispatches || []).map(r => [r.work_date, r]));
+    const notesByDate = new Map();
+    for (const n of (existingNotes || [])) {
+      if (!notesByDate.has(n.work_date)) notesByDate.set(n.work_date, {});
+      if (n.note !== null && n.note !== undefined) notesByDate.get(n.work_date)[n.team_key] = n.note;
+    }
 
     const rosterWrap = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
     const localRoster = rosterWrap.roster || [];
     const localArchivedRoster = rosterWrap.archivedRoster || [];
     const allDailyWork = loadJson("dispatch-daily-work-v1", {});
     const allCache = loadJson("dispatch-session-cache-v1", {});
+    const allManual = loadJson("dispatch-manual-v1", {});
+    const allNotes = loadJson("dispatch-work-notes-v1", {});
 
     for (const row of rawRows) {
       const disp = dispByDate.get(row.work_date);
-      const assignments = disp?.assignments || {};
+      const dayNotes = { ...(allNotes[row.work_date] || {}), ...(notesByDate.get(row.work_date) || {}) };
+      const merged = mergePreCreatedWithRaw({
+        rawJobs: row.jobs,
+        dispJobs: disp?.jobs || [],
+        assignments: disp?.assignments || {},
+        manualAssignments: disp?.manual_assignments || {},
+        workNotes: dayNotes
+      });
+
+      allManual[row.work_date] = merged.manualAssignments;
+      allNotes[row.work_date] = merged.workNotes;
       allDailyWork[row.work_date] = {
         date: row.work_date,
         filename: row.filename,
         firstStaff: disp?.first_staff || "",
         updatedAt: nowIso,
-        items: buildDailyWorkItemsFromPayload({ jobs: row.jobs, assignments }, localRoster, localArchivedRoster)
+        items: buildDailyWorkItemsFromPayload({ jobs: merged.jobs, assignments: merged.assignments }, localRoster, localArchivedRoster)
       };
       allCache[row.work_date] = {
         date: row.work_date,
@@ -1306,10 +1609,42 @@
         firstStaff: disp?.first_staff || "",
         proximityKm: Number(disp?.proximity_km) || 10,
         coordinates: coordObj,
-        jobs: row.jobs,
-        assignments
+        jobs: merged.jobs,
+        assignments: merged.assignments
       };
+
+      if (isAdmin() && disp && merged.didAutoAbsorb) {
+        await cloudState.supabase
+          .from("daily_dispatches")
+          .upsert({
+            work_date: row.work_date,
+            first_staff: disp.first_staff || (localRoster[0]?.id || "staff-1"),
+            filename: row.filename,
+            weather: disp.weather || "晴",
+            proximity_km: Number(disp.proximity_km) || 10,
+            coordinates: coordObj,
+            jobs: merged.jobs,
+            assignments: merged.assignments,
+            manual_assignments: merged.manualAssignments,
+            updated_by: cloudState.user.id,
+            updated_at: nowIso
+          }, { onConflict: "work_date" });
+        const migratedEntries = Object.entries(merged.migratedNotes || {});
+        if (migratedEntries.length) {
+          await cloudState.supabase
+            .from("daily_work_notes")
+            .upsert(migratedEntries.map(([tk, nv]) => ({
+              work_date: row.work_date,
+              team_key: tk,
+              note: String(nv || ""),
+              updated_by: cloudState.user.id,
+              updated_at: nowIso
+            })), { onConflict: "work_date,team_key" });
+        }
+      }
     }
+    saveJson("dispatch-manual-v1", allManual);
+    saveJson("dispatch-work-notes-v1", allNotes);
     saveJson("dispatch-daily-work-v1", allDailyWork);
     saveJson("dispatch-session-cache-v1", allCache);
 
@@ -1366,7 +1701,12 @@
       const stats = row.assignmentStats || getDispatchAssignmentStats(row.payload?.jobs, row.payload?.assignments);
       const crewCount = stats.totalTeams;
       let badgeHtml;
-      if (stats.fullyAssigned) {
+      if (row.preOnly) {
+        const sub = stats.fullyAssigned ? "（已預派）" : (stats.assignedTeams > 0 ? `（預派 ${stats.assignedTeams}/${stats.totalTeams}）` : "");
+        badgeHtml = `<span class="ac-history-badge" style="background:#eef2ff;color:#4338ca">📝 管理員預建${sub}</span>`;
+      } else if (row.needsAlignCount > 0) {
+        badgeHtml = `<span class="ac-history-badge" style="background:#fef3c7;color:#92400e">🔗 待對齊（${row.needsAlignCount}）</span>`;
+      } else if (stats.fullyAssigned) {
         badgeHtml = '<span class="ac-history-badge">✓ 已排工</span>';
       } else if (stats.assignedTeams > 0) {
         badgeHtml = `<span class="ac-history-badge" style="background:#fef3c7;color:#92400e">⏳ 待指派（已派 ${stats.assignedTeams}/${stats.totalTeams}）</span>`;
@@ -1428,9 +1768,12 @@
     const mapped = allDates.map(workDate => {
       const rawRow = rawByDate.get(workDate);
       const dispRow = dispByDate.get(workDate);
-      const jobs = rawRow?.jobs?.length ? rawRow.jobs : (dispRow?.jobs || []);
-      const assignments = dispRow?.assignments || {};
-      const assignmentStats = getDispatchAssignmentStats(jobs, assignments);
+      const merged = mergePreCreatedWithRaw({
+        rawJobs: rawRow?.jobs || [],
+        dispJobs: dispRow?.jobs || [],
+        assignments: dispRow?.assignments || {}
+      });
+      const assignmentStats = getDispatchAssignmentStats(merged.jobs, merged.assignments);
       const updatedAt = [rawRow?.updated_at, dispRow?.updated_at].filter(Boolean).sort().pop() || new Date().toISOString();
       return {
         work_date: workDate,
@@ -1438,11 +1781,14 @@
         updated_at: updatedAt,
         assigned: assignmentStats.fullyAssigned,
         assignmentStats,
+        preOnly: merged.preOnly,
+        hasRawUpload: merged.hasRawUpload,
+        needsAlignCount: merged.needsAlignCount,
         payload: {
           filename: rawRow?.filename || dispRow?.filename || "",
           weather: dispRow?.weather || "晴",
-          jobs,
-          assignments
+          jobs: merged.jobs,
+          assignments: merged.assignments
         }
       };
     });
@@ -1530,8 +1876,21 @@
     }
     saveJson("dispatch-roster-v2", { roster: mergedRoster, archivedRoster: mergedArchivedRoster, daily: mergedDaily });
 
+    const dayWorkNotes = {};
+    for (const r of (notesRes.data || [])) {
+      if (r.note !== null && r.note !== undefined) dayWorkNotes[r.team_key] = r.note;
+    }
+
+    const merged = mergePreCreatedWithRaw({
+      rawJobs: raw?.jobs || [],
+      dispJobs: dispatch?.jobs || [],
+      assignments: dispatch?.assignments || {},
+      manualAssignments: dispatch?.manual_assignments || {},
+      workNotes: dayWorkNotes
+    });
+
     const existingManual = loadJson("dispatch-manual-v1", {});
-    existingManual[workDate] = dispatch?.manual_assignments || {};
+    existingManual[workDate] = merged.manualAssignments;
     saveJson("dispatch-manual-v1", existingManual);
 
     const wm = loadJson("dispatch-weather-v1", {});
@@ -1550,18 +1909,14 @@
     saveJson("dispatch-acceptance-v1", am);
 
     const wn = loadJson("dispatch-work-notes-v1", {});
-    const dayWorkNotes = {};
-    for (const r of (notesRes.data || [])) {
-      if (r.note !== null && r.note !== undefined) dayWorkNotes[r.team_key] = r.note;
-    }
-    wn[workDate] = dayWorkNotes;
+    wn[workDate] = merged.workNotes;
     saveJson("dispatch-work-notes-v1", wn);
 
-    const useRawJobs = raw?.jobs?.length;
+    const useRawJobs = !!(raw?.jobs?.length);
     const payloadShape = {
       filename: (useRawJobs ? raw.filename : dispatch?.filename) || raw?.filename || dispatch?.filename || "雲端歷史紀錄",
-      jobs: useRawJobs ? raw.jobs : (dispatch?.jobs || []),
-      assignments: dispatch?.assignments || {},
+      jobs: merged.jobs,
+      assignments: merged.assignments,
       roster: mergedRoster,
       proximityKm: Number(dispatch?.proximity_km) || 10,
       coordinates: (useRawJobs ? raw.coordinates : dispatch?.coordinates) || { matched: 0, decoded: 0, total: 0, available: false }
@@ -1569,7 +1924,6 @@
     const mergedUpdatedAt = [raw?.updated_at, dispatch?.updated_at].filter(Boolean).sort().pop() || new Date().toISOString();
 
     if (raw || dispatch) {
-      // 重建 daily.html 所需的 dispatch-daily-work-v1 與 dispatch-session-cache-v1
       const allDailyWork = loadJson("dispatch-daily-work-v1", {});
       allDailyWork[workDate] = {
         date: workDate,
@@ -1591,6 +1945,40 @@
         assignments: payloadShape.assignments
       };
       saveJson("dispatch-session-cache-v1", allCache);
+
+      // 管理員開啟該日時，若偵測到第一段自動補齊，背景同步寫回 daily_dispatches / daily_work_notes
+      if (isAdmin() && merged.didAutoAbsorb) {
+        const nowSync = new Date().toISOString();
+        cloudState.supabase
+          .from("daily_dispatches")
+          .upsert({
+            work_date: workDate,
+            first_staff: dispatch?.first_staff || (mergedRoster[0]?.id || "staff-1"),
+            filename: payloadShape.filename,
+            weather: wm[workDate] || "晴",
+            proximity_km: payloadShape.proximityKm,
+            coordinates: payloadShape.coordinates,
+            jobs: merged.jobs,
+            assignments: merged.assignments,
+            manual_assignments: merged.manualAssignments,
+            updated_by: cloudState.user.id,
+            updated_at: nowSync
+          }, { onConflict: "work_date" })
+          .then(() => {});
+        const migratedEntries = Object.entries(merged.migratedNotes || {});
+        if (migratedEntries.length) {
+          cloudState.supabase
+            .from("daily_work_notes")
+            .upsert(migratedEntries.map(([tk, nv]) => ({
+              work_date: workDate,
+              team_key: tk,
+              note: String(nv || ""),
+              updated_by: cloudState.user.id,
+              updated_at: nowSync
+            })), { onConflict: "work_date,team_key" })
+            .then(() => {});
+        }
+      }
     }
     try { localStorage.setItem("dispatch-active-date-v1", workDate); } catch (_) {}
 
@@ -1606,6 +1994,370 @@
       updated_at: mergedUpdatedAt,
       payload: payloadShape
     };
+  }
+
+  function readDayStateForPreCreate(workDate) {
+    const allCache = loadJson("dispatch-session-cache-v1", {});
+    const cached = allCache[workDate];
+    const allDailyWork = loadJson("dispatch-daily-work-v1", {});
+    const dayWork = allDailyWork[workDate];
+    const histRow = (cloudState.historyRows || []).find(r => r.work_date === workDate);
+    const manualAll = loadJson("dispatch-manual-v1", {});
+    const dayManual = { ...(manualAll[workDate] || {}) };
+    const workNotesAll = loadJson("dispatch-work-notes-v1", {});
+    const dayNotes = { ...(workNotesAll[workDate] || {}) };
+    const weatherMap = loadJson("dispatch-weather-v1", {});
+    const accMap = loadJson("dispatch-acceptance-v1", {});
+    const rosterWrap = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
+
+    let jobs = cached?.jobs?.length
+      ? cached.jobs.map(j => ({ ...j }))
+      : (histRow?.payload?.jobs?.length ? histRow.payload.jobs.map(j => ({ ...j })) : []);
+    const assignments = { ...(cached?.assignments || histRow?.payload?.assignments || {}) };
+
+    if (!jobs.length && dayWork?.items?.length) {
+      jobs = dayWork.items.map(it => ({
+        date: workDate,
+        department: "",
+        jobNo: `SNAP-${it.order || 1}`,
+        contractor: it.preCreated ? "預先建立" : "",
+        contract: it.contract,
+        crew: it.crew,
+        foreman: (it.foremen || [])[0] || "",
+        foremanRaw: (it.foremen || [])[0] || "",
+        time: (it.times || [])[0] || "",
+        description: (it.fullDescriptions || it.descriptions || [])[0] || "",
+        workSummary: (it.descriptions || [])[0] || "",
+        location: (it.locations || [])[0] || "",
+        gridCodes: extractAndDecodeGridCodes((it.fullDescriptions || [])[0] || "", (it.locations || [])[0] || ""),
+        preCreated: !!it.preCreated,
+        hasExplicitCrew: !!it.hasExplicitCrew,
+        keepStandalone: !!it.keepStandalone
+      }));
+    }
+    if (dayWork?.items?.length) {
+      for (const it of dayWork.items) {
+        const tk = `${it.contract}|||${it.crew}`;
+        if (!assignments[tk] && it.staffId) {
+          assignments[tk] = { staffId: it.staffId, staffName: it.staffName || null, manual: !!it.manual };
+        }
+      }
+    }
+
+    return {
+      cached,
+      dayWork,
+      histRow,
+      roster: rosterWrap.roster || [],
+      archivedRoster: rosterWrap.archivedRoster || [],
+      daily: rosterWrap.daily || {},
+      jobs,
+      assignments,
+      dayManual,
+      dayNotes,
+      weather: weatherMap[workDate] || "晴",
+      acceptance: accMap[workDate] || [],
+      firstStaff: cached?.firstStaff || dayWork?.firstStaff || histRow?.first_staff || (rosterWrap.roster?.[0]?.id || "staff-1"),
+      filename: cached?.filename || dayWork?.filename || histRow?.payload?.filename || "管理員預先建立",
+      proximityKm: Number(cached?.proximityKm) || 10,
+      coordinates: cached?.coordinates || { matched: 0, decoded: 0, total: 0, available: false }
+    };
+  }
+
+  async function persistPreCreateDayState(workDate, snapshot, merged, extraNoteOps = {}) {
+    const nowIso = new Date().toISOString();
+    const allManual = loadJson("dispatch-manual-v1", {});
+    allManual[workDate] = merged.manualAssignments;
+    saveJson("dispatch-manual-v1", allManual);
+
+    const allNotes = loadJson("dispatch-work-notes-v1", {});
+    allNotes[workDate] = merged.workNotes;
+    saveJson("dispatch-work-notes-v1", allNotes);
+
+    const allDailyWork = loadJson("dispatch-daily-work-v1", {});
+    allDailyWork[workDate] = {
+      date: workDate,
+      filename: snapshot.filename,
+      firstStaff: snapshot.firstStaff,
+      updatedAt: nowIso,
+      items: buildDailyWorkItemsFromPayload({ jobs: merged.jobs, assignments: merged.assignments, roster: snapshot.roster }, snapshot.roster, snapshot.archivedRoster)
+    };
+    saveJson("dispatch-daily-work-v1", allDailyWork);
+
+    const allCache = loadJson("dispatch-session-cache-v1", {});
+    allCache[workDate] = {
+      date: workDate,
+      filename: snapshot.filename,
+      firstStaff: snapshot.firstStaff,
+      proximityKm: snapshot.proximityKm,
+      coordinates: snapshot.coordinates,
+      jobs: merged.jobs,
+      assignments: merged.assignments
+    };
+    saveJson("dispatch-session-cache-v1", allCache);
+
+    const stats = getDispatchAssignmentStats(merged.jobs, merged.assignments);
+    const nextHistRow = {
+      work_date: workDate,
+      first_staff: snapshot.firstStaff,
+      updated_at: nowIso,
+      assigned: stats.fullyAssigned,
+      assignmentStats: stats,
+      preOnly: merged.preOnly,
+      hasRawUpload: merged.hasRawUpload,
+      needsAlignCount: merged.needsAlignCount,
+      payload: {
+        filename: snapshot.filename,
+        weather: snapshot.weather,
+        jobs: merged.jobs,
+        assignments: merged.assignments
+      }
+    };
+    const nextRows = (cloudState.historyRows || []).filter(r => r.work_date !== workDate);
+    nextRows.push(nextHistRow);
+    nextRows.sort((a, b) => b.work_date.localeCompare(a.work_date));
+    cloudState.historyRows = nextRows;
+
+    if (cloudState.supabase && cloudState.user) {
+      if (extraNoteOps.deleteTeamKey) {
+        await cloudState.supabase
+          .from("daily_work_notes")
+          .delete()
+          .eq("work_date", workDate)
+          .eq("team_key", extraNoteOps.deleteTeamKey);
+      }
+      const payload = {
+        version: 1,
+        filename: snapshot.filename,
+        jobs: merged.jobs,
+        roster: snapshot.roster,
+        daily: { [workDate]: snapshot.daily[workDate] || {} },
+        manualAssignments: { [workDate]: merged.manualAssignments },
+        assignments: merged.assignments,
+        coordinates: snapshot.coordinates,
+        proximityKm: snapshot.proximityKm,
+        weather: snapshot.weather,
+        acceptance: snapshot.acceptance,
+        workNotes: merged.workNotes
+      };
+      const res = await saveTeamDispatchHistory(workDate, snapshot.firstStaff, payload);
+      if (res?.error) return res;
+    }
+
+    notifyListeners("precreate_updated");
+    return { error: null, merged };
+  }
+
+  async function upsertPreCreatedJob(workDate, input = {}) {
+    if (!isAdmin()) return { error: { message: "僅限最高使用者可預先建立或編輯工作。" } };
+    if (!workDate) return { error: { message: "請指定施工日期。" } };
+
+    const contract = String(input.contract || "").trim();
+    const description = String(input.description || "").trim();
+    const time = String(input.time || "08:00–17:00").trim() || "08:00–17:00";
+    const location = String(input.location || "").trim();
+    const foreman = String(input.foreman || "").trim();
+    const note = String(input.note || "").trim();
+    const staffId = String(input.staffId || "").trim() || null;
+    const explicitCrew = String(input.crew || "").trim();
+    const keepStandalone = !!input.keepStandalone;
+    const editTeamKey = String(input.editTeamKey || "").trim();
+
+    if (!contract) return { error: { message: "請選擇或填寫施工工區／契約。" } };
+    if (!description) return { error: { message: "請輸入工作內容。" } };
+
+    const snap = readDayStateForPreCreate(workDate);
+    const staffObj = staffId ? snap.roster.find(s => s.id === staffId) : null;
+
+    let nextJobs = snap.jobs.map(j => ({ ...j }));
+    const nextAssignments = { ...snap.assignments };
+    const nextManual = { ...snap.dayManual };
+    const nextNotes = { ...snap.dayNotes };
+
+    let oldJobNo = "";
+    let removedKey = "";
+    if (editTeamKey) {
+      const existing = nextJobs.find(j => j.preCreated && `${j.contract}|||${j.crew}` === editTeamKey);
+      oldJobNo = existing?.jobNo || "";
+      nextJobs = nextJobs.filter(j => !(j.preCreated && `${j.contract}|||${j.crew}` === editTeamKey));
+      removedKey = editTeamKey;
+    }
+
+    let crew = explicitCrew;
+    if (!crew) {
+      const usedCrews = new Set(nextJobs.filter(j => j.contract === contract).map(j => j.crew));
+      let n = 1;
+      while (usedCrews.has(`預建班-${n}`)) n++;
+      crew = `預建班-${n}`;
+    }
+    const newTeamKey = `${contract}|||${crew}`;
+
+    const newJob = {
+      date: workDate,
+      department: "",
+      jobNo: oldJobNo || `PRE-${Date.now().toString(36).toUpperCase()}`,
+      contractor: "預先建立",
+      contract,
+      crew,
+      foreman,
+      foremanRaw: foreman,
+      time,
+      description,
+      workSummary: cleanWorkSummary(description),
+      location,
+      gridCodes: extractAndDecodeGridCodes(description, location),
+      preCreated: true,
+      hasExplicitCrew: !!explicitCrew,
+      keepStandalone
+    };
+    nextJobs.push(newJob);
+
+    if (removedKey && removedKey !== newTeamKey) {
+      delete nextAssignments[removedKey];
+      delete nextManual[removedKey];
+      delete nextNotes[removedKey];
+    }
+
+    if (staffId && staffObj) {
+      nextAssignments[newTeamKey] = { staffId: staffObj.id, staffName: staffObj.name, manual: true };
+      nextManual[newTeamKey] = staffObj.id;
+    } else {
+      delete nextAssignments[newTeamKey];
+      delete nextManual[newTeamKey];
+    }
+
+    let deleteNoteKey = removedKey && removedKey !== newTeamKey ? removedKey : "";
+    if (note) {
+      nextNotes[newTeamKey] = note;
+    } else {
+      delete nextNotes[newTeamKey];
+      if (!deleteNoteKey) deleteNoteKey = newTeamKey;
+    }
+
+    const merged = mergePreCreatedWithRaw({
+      rawJobs: nextJobs.filter(j => !j.preCreated),
+      dispJobs: nextJobs.filter(j => j.preCreated),
+      assignments: nextAssignments,
+      manualAssignments: nextManual,
+      workNotes: nextNotes
+    });
+
+    return persistPreCreateDayState(workDate, snap, merged, { deleteTeamKey: deleteNoteKey || undefined });
+  }
+
+  async function deletePreCreatedTeam(workDate, preTeamKey) {
+    if (!isAdmin()) return { error: { message: "僅限最高使用者可移除預先建立工作。" } };
+    if (!workDate || !preTeamKey) return { error: { message: "缺少日期或預建工組。" } };
+
+    const snap = readDayStateForPreCreate(workDate);
+    const nextJobs = snap.jobs.filter(j => !(j.preCreated && `${j.contract}|||${j.crew}` === preTeamKey));
+    const nextAssignments = { ...snap.assignments };
+    const nextManual = { ...snap.dayManual };
+    const nextNotes = { ...snap.dayNotes };
+    delete nextAssignments[preTeamKey];
+    delete nextManual[preTeamKey];
+    delete nextNotes[preTeamKey];
+
+    if (!nextJobs.length && !snap.histRow?.hasRawUpload) {
+      const allDailyWork = loadJson("dispatch-daily-work-v1", {});
+      delete allDailyWork[workDate];
+      saveJson("dispatch-daily-work-v1", allDailyWork);
+      const allCache = loadJson("dispatch-session-cache-v1", {});
+      delete allCache[workDate];
+      saveJson("dispatch-session-cache-v1", allCache);
+      const allManual = loadJson("dispatch-manual-v1", {});
+      delete allManual[workDate];
+      saveJson("dispatch-manual-v1", allManual);
+      const allNotes = loadJson("dispatch-work-notes-v1", {});
+      if (allNotes[workDate]) {
+        delete allNotes[workDate][preTeamKey];
+        saveJson("dispatch-work-notes-v1", allNotes);
+      }
+      cloudState.historyRows = (cloudState.historyRows || []).filter(r => r.work_date !== workDate);
+      if (cloudState.supabase && cloudState.user) {
+        await cloudState.supabase.from("daily_work_notes").delete().eq("work_date", workDate).eq("team_key", preTeamKey);
+        const delRes = await deleteCloudDispatch(workDate);
+        if (delRes?.error) return delRes;
+      }
+      notifyListeners("precreate_updated");
+      return { error: null };
+    }
+
+    const merged = mergePreCreatedWithRaw({
+      rawJobs: nextJobs.filter(j => !j.preCreated),
+      dispJobs: nextJobs.filter(j => j.preCreated),
+      assignments: nextAssignments,
+      manualAssignments: nextManual,
+      workNotes: nextNotes
+    });
+
+    return persistPreCreateDayState(workDate, snap, merged, { deleteTeamKey: preTeamKey });
+  }
+
+  async function alignPreCreatedTeam(workDate, preTeamKey, targetTeamKey) {
+    if (!isAdmin()) return { error: { message: "僅限最高使用者可對齊預建工作。" } };
+    if (!workDate || !preTeamKey || !targetTeamKey) return { error: { message: "缺少必要對齊參數。" } };
+
+    const snap = readDayStateForPreCreate(workDate);
+    let nextJobs = snap.jobs.map(j => ({ ...j }));
+    const nextAssignments = { ...snap.assignments };
+    const nextManual = { ...snap.dayManual };
+    const nextNotes = { ...snap.dayNotes };
+
+    if (targetTeamKey === "__standalone__") {
+      nextJobs = nextJobs.map(j => (
+        j.preCreated && `${j.contract}|||${j.crew}` === preTeamKey
+          ? { ...j, keepStandalone: true }
+          : j
+      ));
+      const merged = mergePreCreatedWithRaw({
+        rawJobs: nextJobs.filter(j => !j.preCreated),
+        dispJobs: nextJobs.filter(j => j.preCreated),
+        assignments: nextAssignments,
+        manualAssignments: nextManual,
+        workNotes: nextNotes
+      });
+      return persistPreCreateDayState(workDate, snap, merged);
+    }
+
+    const preJobs = nextJobs.filter(j => j.preCreated && `${j.contract}|||${j.crew}` === preTeamKey);
+    if (!preJobs.length) return { error: { message: "找不到對應的預建工作組。" } };
+
+    const absorbedInfo = {
+      fromTeamKey: preTeamKey,
+      fromCrew: preJobs[0].crew,
+      preDescriptions: [...new Set(preJobs.map(j => String(j.description || j.workSummary || "").trim()).filter(Boolean))],
+      preLocations: [...new Set(preJobs.map(j => String(j.location || "").trim()).filter(Boolean))],
+      preTimes: [...new Set(preJobs.map(j => String(j.time || "").trim()).filter(Boolean))]
+    };
+
+    nextJobs = nextJobs
+      .filter(j => !(j.preCreated && `${j.contract}|||${j.crew}` === preTeamKey))
+      .map(j => (`${j.contract}|||${j.crew}` === targetTeamKey ? { ...j, absorbedPre: absorbedInfo } : j));
+
+    if (nextAssignments[preTeamKey]?.staffId && !nextAssignments[targetTeamKey]?.staffId) {
+      nextAssignments[targetTeamKey] = { ...nextAssignments[preTeamKey], manual: true };
+    }
+    if (nextManual[preTeamKey] && !nextManual[targetTeamKey]) {
+      nextManual[targetTeamKey] = nextManual[preTeamKey];
+    }
+    delete nextAssignments[preTeamKey];
+    delete nextManual[preTeamKey];
+
+    if (nextNotes[preTeamKey] && !nextNotes[targetTeamKey]) {
+      nextNotes[targetTeamKey] = nextNotes[preTeamKey];
+    }
+    delete nextNotes[preTeamKey];
+
+    const merged = mergePreCreatedWithRaw({
+      rawJobs: nextJobs.filter(j => !j.preCreated),
+      dispJobs: nextJobs.filter(j => j.preCreated),
+      assignments: nextAssignments,
+      manualAssignments: nextManual,
+      workNotes: nextNotes
+    });
+
+    return persistPreCreateDayState(workDate, snap, merged, { deleteTeamKey: preTeamKey });
   }
 
   async function refreshAdminUsersList() {
@@ -2379,6 +3131,7 @@
   // 對外暴露全站統一 API
   window.AppCloud = {
     ADMIN_EMAIL,
+    STANDARD_ZONE_DEFS,
     initReady: null,
     isLoggedIn,
     isApproved,
@@ -2421,6 +3174,12 @@
     isFullyAssigned,
     hasAssignedStaff,
     cleanWorkSummary,
+    decodeGridCode,
+    extractAndDecodeGridCodes,
+    mergePreCreatedWithRaw,
+    upsertPreCreatedJob,
+    deletePreCreatedTeam,
+    alignPreCreatedTeam,
     saveWorkNoteRow,
     addAcceptanceRow,
     deleteAcceptanceRow,
