@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.5";
+  window.APP_VERSION = "V3.5.1";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -521,7 +521,8 @@
         .ac-login-gate[hidden]{display:none!important}
         .ac-gate-card{background:#fff;border-radius:18px;box-shadow:0 28px 60px rgba(0,0,0,0.38);width:100%;max-width:440px;padding:28px 26px;border:1px solid rgba(255,255,255,0.2);color:#172a3a}
         .ac-gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-        .ac-gate-mark{width:44px;height:44px;border-radius:12px;background:#59c5b2;color:#123344;display:grid;place-items:center;font-weight:900;font-size:21px;flex:0 0 auto}
+        .ac-gate-mark{width:46px;height:46px;border-radius:12px;background:#0d2235;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;box-shadow:0 4px 12px rgba(15,23,42,0.22)}
+        .ac-gate-mark svg{width:100%;height:100%;display:block}
         .ac-gate-brand h2{margin:0;font-size:19px;font-weight:900;color:#17364c}
         .ac-gate-brand p{margin:3px 0 0;font-size:12px;color:#6d7b86}
         .ac-gate-loading{padding:26px 10px;text-align:center;color:#526673;font-size:13px;font-weight:700}
@@ -593,6 +594,7 @@
         .ac-notice{font-size:11px;color:#526673;line-height:1.5;background:#f4f8f9;padding:9px 12px;border-radius:8px}
         .rbac-banner{margin:0 0 16px;padding:11px 16px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
         .rbac-banner[hidden]{display:none}
+        body.ac-role-inspector-only .module-nav a[href="upload.html"],body.ac-role-inspector-only .module-nav a[href="index.html"]{display:none!important}
         @media (max-width:640px){
           header{padding:12px 14px!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
           .module-nav{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:flex-start!important;width:100%!important;max-width:100%!important;gap:10px!important;padding-bottom:2px}
@@ -645,7 +647,7 @@
     gate.innerHTML = `
       <div class="ac-gate-card" role="dialog" aria-modal="true" aria-labelledby="ac-gate-title">
         <div class="ac-gate-brand">
-          <div class="ac-gate-mark">台</div>
+          <div class="ac-gate-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="gm-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0b2136"/><stop offset="55%" stop-color="#17364c"/><stop offset="100%" stop-color="#0c323b"/></linearGradient><linearGradient id="gm-rim" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#59c5b2"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient><linearGradient id="gm-head" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#47667d"/><stop offset="35%" stop-color="#223e54"/><stop offset="100%" stop-color="#132534"/></linearGradient><linearGradient id="gm-gold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient><linearGradient id="gm-grip" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#5c3317"/><stop offset="50%" stop-color="#8b4e24"/><stop offset="100%" stop-color="#462510"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#gm-bg)" stroke="url(#gm-rim)" stroke-width="2.4"/><path d="M12 18 L18 22 L14 26" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 10 L40 16 L46 18 L41 25" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 38 L16 36 L14 43 L20 42" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 34 L54 32 L51 39" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(1 1) rotate(-35 32 33)"><rect x="29" y="29" width="6" height="19" rx="1.5" fill="url(#gm-grip)" stroke="#1e293b" stroke-width="1"/><path d="M29 33 L35 35 M29 38 L35 40 M29 43 L35 45" stroke="#d97706" stroke-width="1.2" stroke-linecap="round"/><rect x="28" y="47.5" width="8" height="4" rx="1" fill="#cbd5e1" stroke="#334155" stroke-width="0.8"/><polygon points="29.5,51.5 34.5,51.5 33.2,56.2 30.8,56.2" fill="url(#gm-gold)"/><rect x="31.3" y="56" width="1.4" height="3.2" rx="0.6" fill="#e2e8f0"/><rect x="27" y="9.5" width="10" height="4" rx="1.6" fill="url(#gm-gold)" stroke="#132534" stroke-width="0.9"/><polygon points="15,15.5 18.5,13 45.5,13 49,15.5 49,27.5 45.5,30 18.5,30 15,27.5" fill="url(#gm-head)" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/><path d="M16.5 17.5 L18.5 17.5 L18.5 25.5 L16.5 25.5" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-linecap="round"/><path d="M47.5 17.5 L45.5 17.5 L45.5 25.5 L47.5 25.5" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-linecap="round"/><rect x="21" y="15.5" width="22" height="12" rx="2" fill="#0d2235" stroke="#5eead4" stroke-width="1.1"/><path d="M22.5 18.5 H25 M22.5 24.5 H25 M39 18.5 H41.5 M39 24.5 H41.5" stroke="#38bdf8" stroke-width="1" stroke-linecap="round"/><circle cx="32" cy="21.5" r="4.8" fill="none" stroke="url(#gm-gold)" stroke-width="1.4"/><polygon points="32.7,17.8 29.6,21.9 31.8,21.9 31.1,25.2 34.4,21 32.1,21" fill="#fde047"/></g></svg></div>
           <div>
             <h2 id="ac-gate-title">台電檢驗員派工系統</h2>
             <p>TAIPOWER INSPECTOR · 團隊雲端認證閘門</p>
@@ -923,6 +925,12 @@
     const mustChangePw = needsPasswordChange();
     const admin = isAdmin();
     const assistant = isAssistant();
+    const inspectorOnly = isInspector();
+    document.body?.classList?.toggle?.("ac-role-inspector-only", inspectorOnly);
+    document.querySelectorAll?.('.module-nav a[href="upload.html"], .module-nav a[href="index.html"]')?.forEach(el => {
+      el.hidden = inspectorOnly;
+      if (el.style) el.style.display = inspectorOnly ? "none" : "";
+    });
 
     const gate = document.getElementById("app-login-gate");
     const gateLoading = document.getElementById("ac-gate-loading");

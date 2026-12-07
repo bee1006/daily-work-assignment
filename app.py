@@ -536,6 +536,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (ROOT / "upload.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/version.js":
             return self._send(200, (ROOT / "version.js").read_bytes(), "text/javascript; charset=utf-8")
+        if path == "/brand-icon.svg":
+            return self._send(200, (ROOT / "brand-icon.svg").read_bytes(), "image/svg+xml; charset=utf-8")
         if path == "/supabase-config.js":
             config = ROOT / "supabase-config.js"
             if not config.is_file():

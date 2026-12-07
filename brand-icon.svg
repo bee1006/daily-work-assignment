@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bm-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b2136"/>
+      <stop offset="55%" stop-color="#17364c"/>
+      <stop offset="100%" stop-color="#0c323b"/>
+    </linearGradient>
+    <linearGradient id="bm-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#59c5b2"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="bm-head" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#47667d"/>
+      <stop offset="35%" stop-color="#223e54"/>
+      <stop offset="100%" stop-color="#132534"/>
+    </linearGradient>
+    <linearGradient id="bm-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="bm-grip" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5c3317"/>
+      <stop offset="50%" stop-color="#8b4e24"/>
+      <stop offset="100%" stop-color="#462510"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bm-bg)" stroke="url(#bm-rim)" stroke-width="2.4"/>
+  <!-- Electric lightning arcs -->
+  <path d="M12 18 L18 22 L14 26" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M44 10 L40 16 L46 18 L41 25" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 38 L16 36 L14 43 L20 42" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 34 L54 32 L51 39" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Hammer + test-probe pen handle tilted -35deg -->
+  <g transform="translate(1 1) rotate(-35 32 33)">
+    <!-- Handle & test-probe pen tip -->
+    <rect x="29" y="29" width="6" height="19" rx="1.5" fill="url(#bm-grip)" stroke="#1e293b" stroke-width="1"/>
+    <path d="M29 33 L35 35 M29 38 L35 40 M29 43 L35 45" stroke="#d97706" stroke-width="1.2" stroke-linecap="round"/>
+    <rect x="28" y="47.5" width="8" height="4" rx="1" fill="#cbd5e1" stroke="#334155" stroke-width="0.8"/>
+    <polygon points="29.5,51.5 34.5,51.5 33.2,56.2 30.8,56.2" fill="url(#bm-gold)"/>
+    <rect x="31.3" y="56" width="1.4" height="3.2" rx="0.6" fill="#e2e8f0"/>
+    <!-- Hammer head -->
+    <rect x="27" y="9.5" width="10" height="4" rx="1.6" fill="url(#bm-gold)" stroke="#132534" stroke-width="0.9"/>
+    <polygon points="15,15.5 18.5,13 45.5,13 49,15.5 49,27.5 45.5,30 18.5,30 15,27.5" fill="url(#bm-head)" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/>
+    <!-- End cap cyan glow lines -->
+    <path d="M16.5 17.5 L18.5 17.5 L18.5 25.5 L16.5 25.5" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M47.5 17.5 L45.5 17.5 L45.5 25.5 L47.5 25.5" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Circuit frame + central lightning emblem -->
+    <rect x="21" y="15.5" width="22" height="12" rx="2" fill="#0d2235" stroke="#5eead4" stroke-width="1.1"/>
+    <path d="M22.5 18.5 H25 M22.5 24.5 H25 M39 18.5 H41.5 M39 24.5 H41.5" stroke="#38bdf8" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="32" cy="21.5" r="4.8" fill="none" stroke="url(#bm-gold)" stroke-width="1.4"/>
+    <polygon points="32.7,17.8 29.6,21.9 31.8,21.9 31.1,25.2 34.4,21 32.1,21" fill="#fde047"/>
+  </g>
+</svg>
