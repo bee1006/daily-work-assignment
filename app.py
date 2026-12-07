@@ -538,6 +538,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (ROOT / "version.js").read_bytes(), "text/javascript; charset=utf-8")
         if path == "/brand-icon.svg":
             return self._send(200, (ROOT / "brand-icon.svg").read_bytes(), "image/svg+xml; charset=utf-8")
+        if path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+            return self._send(200, (ROOT / "apple-touch-icon.png").read_bytes(), "image/png")
+        if path == "/icon-192.png":
+            return self._send(200, (ROOT / "icon-192.png").read_bytes(), "image/png")
+        if path == "/icon-512.png":
+            return self._send(200, (ROOT / "icon-512.png").read_bytes(), "image/png")
+        if path == "/manifest.webmanifest":
+            return self._send(200, (ROOT / "manifest.webmanifest").read_bytes(), "application/manifest+json; charset=utf-8")
         if path == "/supabase-config.js":
             config = ROOT / "supabase-config.js"
             if not config.is_file():
