@@ -756,3 +756,59 @@ create policy "Team deletes acceptance records"
   using ((select public.is_admin()) or ((select public.is_approved()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))));
 
 grant select, insert, update, delete on public.acceptance_records to authenticated;
+
+-- ============================================================
+-- 9. Coordinate presets (座標安排常用清單 — 管理員與檢驗員可新增修改刪除，全員可讀)
+-- ============================================================
+create table if not exists public.coordinate_presets (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) > 0),
+  code text not null check (char_length(btrim(code)) > 0),
+  sort_order integer not null default 0,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists coordinate_presets_sort_idx on public.coordinate_presets (sort_order, updated_at);
+create index if not exists coordinate_presets_created_by_idx on public.coordinate_presets (created_by);
+
+alter table public.coordinate_presets enable row level security;
+
+drop policy if exists "Team reads coordinate presets" on public.coordinate_presets;
+create policy "Team reads coordinate presets"
+  on public.coordinate_presets for select to authenticated
+  using ((select public.is_approved()));
+
+drop policy if exists "Admin or inspector inserts coordinate presets" on public.coordinate_presets;
+create policy "Admin or inspector inserts coordinate presets"
+  on public.coordinate_presets for insert to authenticated
+  with check (
+    (select public.is_admin())
+    or ((select public.is_approved()) and not (select public.is_assistant()))
+  );
+
+drop policy if exists "Admin or inspector updates coordinate presets" on public.coordinate_presets;
+create policy "Admin or inspector updates coordinate presets"
+  on public.coordinate_presets for update to authenticated
+  using (
+    (select public.is_admin())
+    or ((select public.is_approved()) and not (select public.is_assistant()))
+  )
+  with check (
+    (select public.is_admin())
+    or ((select public.is_approved()) and not (select public.is_assistant()))
+  );
+
+drop policy if exists "Admin or inspector deletes coordinate presets" on public.coordinate_presets;
+create policy "Admin or inspector deletes coordinate presets"
+  on public.coordinate_presets for delete to authenticated
+  using (
+    (select public.is_admin())
+    or ((select public.is_approved()) and not (select public.is_assistant()))
+  );
+
+grant select, insert, update, delete on public.coordinate_presets to authenticated;
+
+insert into public.coordinate_presets (name, code, sort_order)
+select '桃園配電中心', 'B3529AD41', 1
+where not exists (select 1 from public.coordinate_presets);

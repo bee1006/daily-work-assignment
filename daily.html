@@ -118,12 +118,18 @@
     .work-detail-tooltip{position:fixed;z-index:9999;max-width:min(480px,calc(100vw - 24px));background:#0f172a;color:#f8fafc;padding:10px 14px;border-radius:10px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all;box-shadow:0 12px 28px rgba(15,23,42,.28);border:1px solid rgba(148,163,184,.28);pointer-events:none}
     .work-detail-tooltip.is-pinned{pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:auto;max-height:min(65vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;border-color:#59c5b2;box-shadow:0 16px 36px rgba(15,23,42,.42)}
     .work-detail-tooltip[hidden]{display:none!important}
-    .work-detail-tooltip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:800;color:#59c5b2;margin-bottom:6px;letter-spacing:.04em;white-space:nowrap;user-select:none;-webkit-user-select:none}
+    .work-detail-tooltip-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;font-size:11px;font-weight:800;color:#59c5b2;margin-bottom:6px;letter-spacing:.04em;white-space:nowrap;user-select:none;-webkit-user-select:none}
     .work-detail-tooltip-body{user-select:text;-webkit-user-select:text}
     .work-tip-hint{font-weight:600;color:#94a3b8;font-size:10.5px}
-    .work-tip-btns{display:inline-flex;gap:5px}
+    .work-tip-btns{display:inline-flex;gap:5px;flex-wrap:wrap}
     .work-tip-btn{border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.1);color:#e2e8f0;border-radius:5px;padding:2px 8px;font:700 11px inherit;cursor:pointer}
     .work-tip-btn:hover{background:#087f78;border-color:#087f78;color:#fff}
+    .work-tip-btn.danger{border-color:rgba(248,113,113,.55);background:rgba(220,38,38,.22);color:#fecaca}
+    .work-tip-btn.danger:hover{background:#dc2626;border-color:#dc2626;color:#fff}
+    .work-tip-btn:disabled{opacity:.55;cursor:wait}
+    .work-tip-subitem{padding:7px 0;border-top:1px dashed rgba(148,163,184,.28)}
+    .work-tip-subitem:first-child{padding-top:0;border-top:none}
+    .work-tip-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:11px;font-weight:700;color:#94a3b8;user-select:none;-webkit-user-select:none}
 
     .empty-banner{padding:28px;text-align:center;color:var(--muted);font-size:13px;background:#fff;border-radius:12px;border:1px dashed var(--line);margin-bottom:16px}
     .foot{color:#84919a;text-align:center;font-size:11px;margin-top:20px}
@@ -235,12 +241,11 @@
       <a class="current" href="daily.html" aria-current="page">每日工作</a>
       <a href="upload.html">上傳工作</a>
       <a href="index.html">派工任務</a>
-      <a href="coordinates.html">圖號座標</a>
-      <span class="muted">路程安排</span>
+      <a href="coordinates.html">座標安排</a>
       <span class="muted">匯出雲端</span>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.5.2</span>
+      <span class="app-ver-badge">V3.6</span>
     </nav>
   </header>
 
@@ -484,8 +489,20 @@
     }
 
     function todayIso() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      try {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Taipei",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(new Date());
+        const y = parts.find(p => p.type === "year")?.value;
+        const m = parts.find(p => p.type === "month")?.value;
+        const d = parts.find(p => p.type === "day")?.value;
+        if (y && m && d) return `${y}-${m}-${d}`;
+      } catch (_) {}
+      const tw = new Date(Date.now() + 8 * 3600 * 1000);
+      return `${tw.getUTCFullYear()}-${String(tw.getUTCMonth() + 1).padStart(2, "0")}-${String(tw.getUTCDate()).padStart(2, "0")}`;
     }
 
     function formatRocAndWeekday(dateStr) {
@@ -659,6 +676,15 @@
         const teamJobs = rawJobsByTeam.get(`${item.contract}|||${item.crew}`) || [];
         const preJob = teamJobs.find(j => j.preCreated);
         const absorbed = item.absorbedPre || teamJobs.find(j => j.absorbedPre)?.absorbedPre || null;
+        const subJobs = teamJobs.map(j => ({
+          sig: window.AppCloud?.buildJobSignature ? window.AppCloud.buildJobSignature(j) : "",
+          looseSig: window.AppCloud?.buildJobLooseSignature ? window.AppCloud.buildJobLooseSignature(j) : "",
+          jobNo: j.jobNo || "",
+          time: j.time || "",
+          summaryText: cleanWorkSummary(j.workSummary || j.description || "") || j.crew || "",
+          detailText: withLocation(j.description || j.workSummary, j.location) || String(j.description || j.workSummary || j.crew || "").trim(),
+          preCreated: !!j.preCreated
+        }));
         return {
           origIdx,
           noteKey: `${item.contract}|||${item.crew}`,
@@ -672,7 +698,8 @@
           foreman: (item.foremen || []).join("、"),
           time: item.times.join("、"),
           desc: shortDesc,
-          fullDetail,
+          fullDetail: fullDetail || (item.crew ? `工作班：${item.crew}` : ""),
+          subJobs,
           preCreated: !!(item.preCreated || preJob),
           preStatus: item.preStatus || preJob?.preStatus || null,
           keepStandalone: !!(item.keepStandalone || preJob?.keepStandalone),
@@ -778,7 +805,7 @@
             <tr class="${r.empty ? "empty-row" : ""}">
               <td class="zone-cell${r.bClass ? " zone-b" : ""}">${esc(r.label)}</td>
               ${inspectorHtml}
-              <td class="text-left${r.fullDetail ? " work-desc-cell" : ""}"${r.fullDetail ? ` data-full-detail="${esc(r.fullDetail)}"` : ""}>${esc(workText)}${extraBadges}</td>
+              <td class="text-left${r.fullDetail ? " work-desc-cell" : ""}"${r.fullDetail ? ` data-row-key="${esc(r.noteKey)}" data-full-detail="${esc(r.fullDetail)}"` : ""}>${esc(workText)}${extraBadges}</td>
               <td class="time-cell${isNightTime(r.time) ? " time-night" : ""}">${esc(r.time)}</td>
               <td><input type="text" class="work-note-input" data-note-key="${esc(r.noteKey)}" value="${esc(noteVal)}" placeholder="${esc(notePlaceholder)}" aria-label="備註"${isAssistant ? " disabled" : ""}></td>
               ${leaveHtml}
@@ -793,9 +820,33 @@
 
     function shiftIsoDate(baseIso, offsetDays) {
       const [y, m, d] = baseIso.split("-").map(Number);
-      const dt = new Date(y, m - 1, d + offsetDays);
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      const dt = new Date(Date.UTC(y, m - 1, d + offsetDays));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
     }
+
+    let lastRenderedToday = todayIso();
+    async function checkTodayRollover() {
+      const nextToday = todayIso();
+      if (nextToday === lastRenderedToday) return false;
+      const prevToday = lastRenderedToday;
+      lastRenderedToday = nextToday;
+      if (!params.get("date") && currentDate === prevToday) {
+        currentDate = nextToday;
+        try { localStorage.setItem("dispatch-active-date-v1", currentDate); } catch (_) {}
+        renderPage();
+        await syncDateFromCloudIfNeeded(currentDate);
+      } else {
+        renderPage();
+      }
+      return true;
+    }
+    window.__checkTodayRollover = checkTodayRollover;
+    window.__getSixDayWindowDates = base => {
+      const anchor = base || todayIso();
+      const out = [];
+      for (let offset = -2; offset <= 3; offset++) out.push(shiftIsoDate(anchor, offset));
+      return out;
+    };
 
     function renderCloudDatesBar() {
       const bar = $("cloud-dates-bar");
@@ -807,6 +858,7 @@
         return;
       }
       const today = todayIso();
+      lastRenderedToday = today;
       const rowByDate = new Map(rows.map(r => [r.work_date, r]));
       const windowDates = [];
       for (let offset = -2; offset <= 3; offset++) {
@@ -818,7 +870,7 @@
         ? `<button type="button" class="cloud-date-pill" data-open-history="1">⋯ 更多歷史${outsideCount > 0 ? `（+${outsideCount}）` : ""}</button>`
         : "";
       bar.hidden = false;
-      bar.innerHTML = `<span class="cloud-dates-title">📅 近 6 日工作（前 2 日～後 3 日）：</span>` + windowDates.map(dateStr => {
+      bar.innerHTML = `<span class="cloud-dates-title">📅 近 6 日工作（過去 2 日 ～ 未來 3 日）：</span>` + windowDates.map(dateStr => {
         const row = rowByDate.get(dateStr);
         const [, m, d] = dateStr.split("-").map(Number);
         const yRoc = Number(dateStr.slice(0, 4)) - 1911;
@@ -1253,12 +1305,14 @@
       let pinnedTooltipCell = null;
       let pinnedDetail = "";
       let pinnedDate = null;
+      let pinnedRowKey = "";
       let tipMouseDownInside = false;
       const unpinAndHideTooltip = () => {
         pinnedTooltipCell?.classList?.remove?.("is-pinned-cell");
         pinnedTooltipCell = null;
         pinnedDetail = "";
         pinnedDate = null;
+        pinnedRowKey = "";
         activeTooltipCell = null;
         workTooltip.classList?.remove?.("is-pinned");
         workTooltip.hidden = true;
@@ -1266,11 +1320,41 @@
       window.__workTipDateGuard = date => {
         if (pinnedTooltipCell && pinnedDate !== date) unpinAndHideTooltip();
       };
-      const renderTooltipContent = (detail, pinned) => {
+      const renderTooltipContent = (detail, pinned, rowKey = "") => {
+        const adminCanDelete = Boolean(pinned && rowKey && window.AppCloud?.isAdmin?.());
+        const rowObj = rowKey ? window.__dailyRenderedRowsByKey?.get(rowKey) : null;
+        const subJobs = Array.isArray(rowObj?.subJobs) ? rowObj.subJobs : [];
+        let delTeamBtnHtml = "";
+        if (adminCanDelete) {
+          const delLabel = subJobs.length > 1 ? `🗑 刪除整列(${subJobs.length}筆)` : "🗑 刪除此筆";
+          delTeamBtnHtml = `<button type="button" class="work-tip-btn danger" data-tip-del-team="1">${delLabel}</button>`;
+        }
         const head = pinned
-          ? `<span>📌 詳細工作內容（已固定，可直接選取）</span><span class="work-tip-btns"><button type="button" class="work-tip-btn" data-tip-copy="1">複製</button><button type="button" class="work-tip-btn" data-tip-close="1" aria-label="關閉">✕</button></span>`
+          ? `<span>📌 詳細工作內容（已固定）</span><span class="work-tip-btns"><button type="button" class="work-tip-btn" data-tip-copy="1">複製</button>${delTeamBtnHtml}<button type="button" class="work-tip-btn" data-tip-close="1" aria-label="關閉">✕</button></span>`
           : `<span>📋 詳細工作內容</span><span class="work-tip-hint">點擊可固定選取</span>`;
-        workTooltip.innerHTML = `<div class="work-detail-tooltip-head">${head}</div><div class="work-detail-tooltip-body">${esc(detail)}</div>`;
+
+        let bodyHtml = esc(detail);
+        if (adminCanDelete && subJobs.length > 1) {
+          bodyHtml = subJobs.map((sub, idx) => `
+            <div class="work-tip-subitem">
+              <div class="work-tip-subhead">
+                <span>項目 #${idx + 1}${sub.time ? ` · ${esc(sub.time)}` : ""}</span>
+                <button type="button" class="work-tip-btn danger" data-tip-del-idx="${idx}">🗑 刪除此項</button>
+              </div>
+              <div>${esc(sub.detailText)}</div>
+            </div>
+          `).join("");
+          if (rowObj?.absorbedPre) {
+            const lines = [];
+            if (rowObj.absorbedPre.preDescriptions?.length) lines.push(`工作內容：${rowObj.absorbedPre.preDescriptions.join("／")}`);
+            if (rowObj.absorbedPre.preLocations?.length) lines.push(`地點：${rowObj.absorbedPre.preLocations.join("；")}`);
+            if (rowObj.absorbedPre.preTimes?.length) lines.push(`時段：${rowObj.absorbedPre.preTimes.join("、")}`);
+            if (lines.length) {
+              bodyHtml += `<div class="work-tip-subitem"><div class="work-tip-subhead"><span>── 原預建紀錄（已自動補齊）</span></div><div>${esc(lines.join("\n"))}</div></div>`;
+            }
+          }
+        }
+        workTooltip.innerHTML = `<div class="work-detail-tooltip-head">${head}</div><div class="work-detail-tooltip-body">${bodyHtml}</div>`;
       };
       const placeNearCell = (cell, clientX, clientY) => {
         let x = clientX, y = clientY;
@@ -1285,7 +1369,7 @@
         const detail = cell?.dataset?.fullDetail;
         if (!detail) return;
         activeTooltipCell = cell;
-        renderTooltipContent(detail, false);
+        renderTooltipContent(detail, false, cell?.dataset?.rowKey || "");
         workTooltip.hidden = false;
         placeNearCell(cell, clientX, clientY);
       };
@@ -1296,10 +1380,11 @@
         pinnedTooltipCell = cell;
         pinnedDetail = detail;
         pinnedDate = currentDate;
+        pinnedRowKey = cell?.dataset?.rowKey || "";
         activeTooltipCell = cell;
         cell.classList?.add?.("is-pinned-cell");
         workTooltip.classList?.add?.("is-pinned");
-        renderTooltipContent(detail, true);
+        renderTooltipContent(detail, true, pinnedRowKey);
         workTooltip.hidden = false;
         placeNearCell(cell, clientX, clientY);
       };
@@ -1330,9 +1415,80 @@
       document.addEventListener?.("mousedown", e => {
         tipMouseDownInside = !!(workTooltip.contains?.(e.target));
       }, true);
-      workTooltip.addEventListener("click", e => {
+      workTooltip.addEventListener("click", async e => {
         if (e.target?.closest?.("[data-tip-close]")) {
           unpinAndHideTooltip();
+          return;
+        }
+        const delTeamBtn = e.target?.closest?.("[data-tip-del-team]");
+        if (delTeamBtn) {
+          if (!window.AppCloud?.isAdmin?.() || !pinnedRowKey) return;
+          const targetDate = pinnedDate || currentDate;
+          const row = window.__dailyRenderedRowsByKey?.get(pinnedRowKey);
+          const itemName = `${row?.label || ""}（${row?.desc || row?.method || ""}）`;
+          if (typeof confirm === "function" && !confirm(`確定要從 Supabase 雲端永久刪除「${targetDate} · ${itemName}」這筆工作資料嗎？\n刪除後雲端與各端畫面將同步移除，無法復原。`)) return;
+          const origText = delTeamBtn.textContent;
+          delTeamBtn.disabled = true;
+          delTeamBtn.textContent = "刪除中…";
+          setDailyCloudStatus("正在從雲端刪除該筆工作資料…", "");
+          const res = await window.AppCloud.deleteCloudWorkItem(targetDate, { teamKey: pinnedRowKey });
+          if (res?.error) {
+            delTeamBtn.disabled = false;
+            delTeamBtn.textContent = origText;
+            const msg = `刪除失敗：${res.error.message}`;
+            setDailyCloudStatus(msg, "error");
+            if (typeof alert === "function") alert(msg);
+            return;
+          }
+          unpinAndHideTooltip();
+          renderPage();
+          setDailyCloudStatus("✓ 已從 Supabase 雲端刪除該筆工作資料", "ok");
+          return;
+        }
+        const delSubBtn = e.target?.closest?.("[data-tip-del-idx]");
+        if (delSubBtn) {
+          if (!window.AppCloud?.isAdmin?.() || !pinnedRowKey) return;
+          const idx = Number(delSubBtn.dataset.tipDelIdx);
+          const targetKey = pinnedRowKey;
+          const targetDate = pinnedDate || currentDate;
+          const row = window.__dailyRenderedRowsByKey?.get(targetKey);
+          const sub = row?.subJobs?.[idx];
+          if (!sub) return;
+          if (typeof confirm === "function" && !confirm(`確定要從 Supabase 雲端永久刪除「${targetDate} · ${row?.label || ""}」中的此項工作內容嗎？\n「${sub.summaryText || ""}」`)) return;
+          const origText = delSubBtn.textContent;
+          delSubBtn.disabled = true;
+          delSubBtn.textContent = "刪除中…";
+          setDailyCloudStatus("正在從雲端刪除該項工作資料…", "");
+          const res = await window.AppCloud.deleteCloudWorkItem(targetDate, {
+            teamKey: targetKey,
+            jobSig: sub.sig,
+            looseSig: sub.looseSig
+          });
+          if (res?.error) {
+            delSubBtn.disabled = false;
+            delSubBtn.textContent = origText;
+            const msg = `刪除失敗：${res.error.message}`;
+            setDailyCloudStatus(msg, "error");
+            if (typeof alert === "function") alert(msg);
+            return;
+          }
+          const prevLeft = workTooltip.style?.left;
+          const prevTop = workTooltip.style?.top;
+          renderPage();
+          if (res?.teamRemoved) {
+            unpinAndHideTooltip();
+          } else {
+            const cells = [...($("daily-work-tbody")?.querySelectorAll?.("td[data-full-detail]") || [])];
+            const nextCell = cells.find(td => td.dataset?.rowKey === targetKey);
+            if (nextCell) {
+              pinCellTooltip(nextCell);
+              if (prevLeft && workTooltip.style) workTooltip.style.left = prevLeft;
+              if (prevTop && workTooltip.style) workTooltip.style.top = prevTop;
+            } else {
+              unpinAndHideTooltip();
+            }
+          }
+          setDailyCloudStatus("✓ 已從 Supabase 雲端刪除該項工作資料", "ok");
           return;
         }
         const copyBtn = e.target?.closest?.("[data-tip-copy]");
@@ -1609,6 +1765,13 @@
       renderPage();
       syncDateFromCloudIfNeeded(currentDate);
     });
+    window.addEventListener("focus", () => { checkTodayRollover(); });
+    document.addEventListener?.("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkTodayRollover();
+    });
+    if (typeof setInterval === "function") {
+      setInterval(() => { checkTodayRollover(); }, 60000);
+    }
   </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.5.2";
+  window.APP_VERSION = "V3.6";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -156,6 +156,55 @@
     const base = raw.replace(/[()（）\[\]【】\s\-_]/g, "").replace(/(?:班|組)$/u, "").toLowerCase();
     const noCode = base.replace(/^(?:ct|[wt])\d+/i, "");
     return [...new Set([base, noCode].filter(Boolean))];
+  }
+
+  function buildJobSignature(j) {
+    if (!j || typeof j !== "object") return "";
+    return [
+      String(j.jobNo || "").trim(),
+      String(j.contract || "").trim(),
+      String(j.crew || "").trim(),
+      String(j.time || "").trim(),
+      String(j.description || j.workSummary || "").trim(),
+      String(j.location || "").trim(),
+      j.preCreated ? "pre" : "raw"
+    ].join("|||");
+  }
+
+  function buildJobLooseSignature(j) {
+    if (!j || typeof j !== "object") return "";
+    return [
+      String(j.contract || "").trim(),
+      String(j.crew || "").trim(),
+      String(j.description || j.workSummary || "").trim(),
+      String(j.location || "").trim()
+    ].join("|||");
+  }
+
+  function recomputeCoordinatesSummary(jobs, prevCoords) {
+    const codeMap = new Map();
+    for (const job of (Array.isArray(jobs) ? jobs : [])) {
+      for (const gc of (Array.isArray(job?.gridCodes) ? job.gridCodes : [])) {
+        const code = String(gc?.code || "").trim();
+        if (!code) continue;
+        const prev = codeMap.get(code) || { decoded: false, matched: false };
+        if (gc.gridCoordinate || gc.coordinate) prev.decoded = true;
+        if (gc.coordinate || gc.pole) prev.matched = true;
+        codeMap.set(code, prev);
+      }
+    }
+    let decoded = 0;
+    let matched = 0;
+    for (const info of codeMap.values()) {
+      if (info.decoded) decoded++;
+      if (info.matched) matched++;
+    }
+    return {
+      matched,
+      decoded,
+      total: codeMap.size,
+      available: Boolean(prevCoords?.available)
+    };
   }
 
   function mergePreCreatedWithRaw({ rawJobs, dispJobs, assignments, manualAssignments, workNotes } = {}) {
@@ -454,6 +503,10 @@
     return isAdmin() || isInspector();
   }
 
+  function canManageCoordPresets() {
+    return isAdmin() || isInspector();
+  }
+
   function getMyStaffId() {
     if (!isApproved() || isAssistant()) return "";
     return cloudState.profile?.staff_id || localStorage.getItem("dispatch-my-staff-id") || "";
@@ -488,6 +541,7 @@
       isRestrictedInspector: isRestrictedInspector(),
       canUploadWork: canUploadWork(),
       canEditDailyNotes: canEditDailyNotes(),
+      canManageCoordPresets: canManageCoordPresets(),
       user: cloudState.user,
       profile: cloudState.profile,
       myStaffId: getMyStaffId(),
@@ -1318,6 +1372,144 @@
     };
     localStorage.setItem("dispatch-roster-v2", JSON.stringify(localWrap));
     return { ok: true };
+  }
+
+  const COORD_PRESETS_STORAGE_KEY = "dispatch-coord-presets-v1";
+  const DEFAULT_COORD_PRESETS = [
+    { id: "preset-default-tydc", name: "桃園配電中心", code: "B3529AD41", sortOrder: 1 }
+  ];
+
+  function readLocalCoordPresets() {
+    try {
+      const raw = localStorage.getItem(COORD_PRESETS_STORAGE_KEY);
+      if (raw === null) return DEFAULT_COORD_PRESETS.map(p => ({ ...p }));
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : DEFAULT_COORD_PRESETS.map(p => ({ ...p }));
+    } catch (_) {
+      return DEFAULT_COORD_PRESETS.map(p => ({ ...p }));
+    }
+  }
+
+  async function fetchCoordPresets() {
+    if (!cloudState.supabase || !cloudState.user || !isApproved()) {
+      return { data: readLocalCoordPresets(), error: null };
+    }
+    const { data, error } = await cloudState.supabase
+      .from("coordinate_presets")
+      .select("id,name,code,sort_order,created_by,updated_at")
+      .order("sort_order", { ascending: true })
+      .order("updated_at", { ascending: true });
+    if (error) {
+      console.warn("讀取 coordinate_presets 失敗:", error.message);
+      return { data: readLocalCoordPresets(), error };
+    }
+    const mapped = (data || []).map(r => ({
+      id: r.id,
+      name: String(r.name || "").trim(),
+      code: String(r.code || "").trim(),
+      sortOrder: Number(r.sort_order) || 0,
+      createdBy: r.created_by || null,
+      updatedAt: r.updated_at || null
+    }));
+    saveJson(COORD_PRESETS_STORAGE_KEY, mapped);
+    return { data: mapped, error: null };
+  }
+
+  async function upsertCoordPreset(input = {}) {
+    if (!canManageCoordPresets()) {
+      return { data: null, error: { message: "僅限管理員與檢驗員可自訂常用清單。" } };
+    }
+    const name = String(input.name || "").trim();
+    const code = String(input.code || "").trim().toUpperCase();
+    if (!name || !code) {
+      return { data: null, error: { message: "請填寫常用名稱與圖號或經緯度。" } };
+    }
+
+    const existingList = readLocalCoordPresets();
+    const targetId = String(input.id || "").trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId);
+    const nowIso = new Date().toISOString();
+    let savedRow = null;
+
+    if (cloudState.supabase && cloudState.user) {
+      if (isUuid) {
+        const { data, error } = await cloudState.supabase
+          .from("coordinate_presets")
+          .update({ name, code, updated_at: nowIso })
+          .eq("id", targetId)
+          .select("id,name,code,sort_order,created_by,updated_at")
+          .single();
+        if (error) return { data: null, error };
+        savedRow = {
+          id: data.id,
+          name: data.name,
+          code: data.code,
+          sortOrder: Number(data.sort_order) || 0,
+          createdBy: data.created_by || null,
+          updatedAt: data.updated_at || nowIso
+        };
+      } else {
+        const nextOrder = existingList.reduce((mx, p) => Math.max(mx, Number(p.sortOrder) || 0), 0) + 1;
+        const { data, error } = await cloudState.supabase
+          .from("coordinate_presets")
+          .insert({
+            name,
+            code,
+            sort_order: Number.isFinite(Number(input.sortOrder)) ? Number(input.sortOrder) : nextOrder,
+            created_by: cloudState.user.id,
+            updated_at: nowIso
+          })
+          .select("id,name,code,sort_order,created_by,updated_at")
+          .single();
+        if (error) return { data: null, error };
+        savedRow = {
+          id: data.id,
+          name: data.name,
+          code: data.code,
+          sortOrder: Number(data.sort_order) || 0,
+          createdBy: data.created_by || null,
+          updatedAt: data.updated_at || nowIso
+        };
+      }
+    } else {
+      const localId = targetId || `preset-local-${Date.now().toString(36)}`;
+      savedRow = {
+        id: localId,
+        name,
+        code,
+        sortOrder: Number(input.sortOrder) || existingList.length + 1,
+        updatedAt: nowIso
+      };
+    }
+
+    const filtered = existingList.filter(p => p.id !== targetId && p.id !== savedRow.id);
+    filtered.push(savedRow);
+    filtered.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    saveJson(COORD_PRESETS_STORAGE_KEY, filtered);
+    notifyListeners("coord_presets_updated");
+    return { data: savedRow, list: filtered, error: null };
+  }
+
+  async function deleteCoordPreset(id) {
+    if (!canManageCoordPresets()) {
+      return { error: { message: "僅限管理員與檢驗員可修改常用清單。" } };
+    }
+    const targetId = String(id || "").trim();
+    if (!targetId) return { error: { message: "缺少常用項目識別碼。" } };
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId);
+
+    if (cloudState.supabase && cloudState.user && isUuid) {
+      const { error } = await cloudState.supabase
+        .from("coordinate_presets")
+        .delete()
+        .eq("id", targetId);
+      if (error) return { error };
+    }
+
+    const nextList = readLocalCoordPresets().filter(p => p.id !== targetId);
+    saveJson(COORD_PRESETS_STORAGE_KEY, nextList);
+    notifyListeners("coord_presets_updated");
+    return { list: nextList, error: null };
   }
 
   async function saveWorkNoteRow(workDate, teamKey, note) {
@@ -2302,6 +2494,200 @@
     return persistPreCreateDayState(workDate, snap, merged, { deleteTeamKey: preTeamKey });
   }
 
+  async function deleteCloudWorkItem(workDate, options = {}) {
+    if (!isAdmin()) return { error: { message: "僅限最高使用者可從雲端刪除工作資料。" } };
+    const teamKey = String(options?.teamKey || "").trim();
+    const jobSig = String(options?.jobSig || "").trim();
+    const looseSig = String(options?.looseSig || "").trim();
+    if (!workDate || !teamKey) {
+      return { error: { message: "缺少日期或工作班識別資訊。" } };
+    }
+    if (!cloudState.supabase || !cloudState.user) {
+      return { error: { message: "請先登入並連線 Supabase 後再執行雲端刪除。" } };
+    }
+
+    const [rawRes, dispRes, notesRes] = await Promise.all([
+      cloudState.supabase
+        .from("raw_work_uploads")
+        .select("work_date,filename,coordinates,jobs,updated_at")
+        .eq("work_date", workDate)
+        .maybeSingle(),
+      cloudState.supabase
+        .from("daily_dispatches")
+        .select("work_date,first_staff,filename,weather,proximity_km,coordinates,jobs,assignments,manual_assignments,updated_at")
+        .eq("work_date", workDate)
+        .maybeSingle(),
+      cloudState.supabase
+        .from("daily_work_notes")
+        .select("team_key,note")
+        .eq("work_date", workDate)
+    ]);
+
+    if (rawRes.error || dispRes.error) {
+      return { error: rawRes.error || dispRes.error };
+    }
+
+    const rawRow = rawRes.data || null;
+    const dispRow = dispRes.data || null;
+    if (!rawRow && !dispRow) {
+      return { error: { message: "在雲端找不到該日的工作紀錄。" } };
+    }
+
+    const removeFromJobList = (list) => {
+      const arr = Array.isArray(list) ? list.filter(Boolean) : [];
+      if (!jobSig) {
+        const filtered = arr.filter(j => `${j.contract}|||${j.crew}` !== teamKey && j.absorbedByTeamKey !== teamKey);
+        return { jobs: filtered, removedCount: arr.length - filtered.length };
+      }
+      let targetIdx = arr.findIndex(j => `${j.contract}|||${j.crew}` === teamKey && buildJobSignature(j) === jobSig);
+      if (targetIdx < 0 && looseSig) {
+        targetIdx = arr.findIndex(j => `${j.contract}|||${j.crew}` === teamKey && buildJobLooseSignature(j) === looseSig);
+      }
+      if (targetIdx < 0) {
+        return { jobs: arr.map(j => ({ ...j })), removedCount: 0 };
+      }
+      return {
+        jobs: arr.filter((_, i) => i !== targetIdx).map(j => ({ ...j })),
+        removedCount: 1
+      };
+    };
+
+    const rawFiltered = removeFromJobList(rawRow?.jobs);
+    const dispFiltered = removeFromJobList(dispRow?.jobs);
+    if (rawFiltered.removedCount + dispFiltered.removedCount === 0) {
+      return { error: { message: "在雲端找不到對應的工作項目，請重新整理後再試。" } };
+    }
+
+    const dayNotes = {};
+    if (Array.isArray(notesRes.data)) {
+      for (const n of notesRes.data) {
+        if (n.note !== null && n.note !== undefined) dayNotes[n.team_key] = n.note;
+      }
+    } else {
+      Object.assign(dayNotes, loadJson("dispatch-work-notes-v1", {})[workDate] || {});
+    }
+
+    const merged = mergePreCreatedWithRaw({
+      rawJobs: rawFiltered.jobs,
+      dispJobs: dispFiltered.jobs,
+      assignments: dispRow?.assignments || {},
+      manualAssignments: dispRow?.manual_assignments || {},
+      workNotes: dayNotes
+    });
+
+    const teamStillHasJobs = merged.jobs.some(j => `${j.contract}|||${j.crew}` === teamKey);
+    if (!teamStillHasJobs) {
+      delete merged.assignments[teamKey];
+      delete merged.manualAssignments[teamKey];
+      delete merged.workNotes[teamKey];
+    }
+
+    const nowIso = new Date().toISOString();
+    if (rawRow) {
+      if (!rawFiltered.jobs.length) {
+        const { error } = await cloudState.supabase
+          .from("raw_work_uploads")
+          .delete()
+          .eq("work_date", workDate);
+        if (error) return { error };
+      } else {
+        const { error } = await cloudState.supabase
+          .from("raw_work_uploads")
+          .update({
+            jobs: rawFiltered.jobs,
+            coordinates: recomputeCoordinatesSummary(rawFiltered.jobs, rawRow.coordinates),
+            updated_at: nowIso
+          })
+          .eq("work_date", workDate);
+        if (error) return { error };
+      }
+    }
+
+    if (dispRow) {
+      if (!merged.jobs.length) {
+        const { error } = await cloudState.supabase
+          .from("daily_dispatches")
+          .delete()
+          .eq("work_date", workDate);
+        if (error) return { error };
+      } else {
+        const { error } = await cloudState.supabase
+          .from("daily_dispatches")
+          .update({
+            jobs: merged.jobs,
+            assignments: merged.assignments,
+            manual_assignments: merged.manualAssignments,
+            coordinates: recomputeCoordinatesSummary(merged.jobs, dispRow.coordinates),
+            updated_by: cloudState.user.id,
+            updated_at: nowIso
+          })
+          .eq("work_date", workDate);
+        if (error) return { error };
+      }
+    }
+
+    if (!teamStillHasJobs) {
+      const { error: noteDelErr } = await cloudState.supabase
+        .from("daily_work_notes")
+        .delete()
+        .eq("work_date", workDate)
+        .eq("team_key", teamKey);
+      if (noteDelErr) return { error: noteDelErr };
+    }
+
+    const rosterWrap = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
+    const allDailyWork = loadJson("dispatch-daily-work-v1", {});
+    const allCache = loadJson("dispatch-session-cache-v1", {});
+    const allManual = loadJson("dispatch-manual-v1", {});
+    const allNotes = loadJson("dispatch-work-notes-v1", {});
+
+    if (!merged.jobs.length) {
+      delete allDailyWork[workDate];
+      delete allCache[workDate];
+      delete allManual[workDate];
+      if (allNotes[workDate]) {
+        delete allNotes[workDate][teamKey];
+        if (!Object.keys(allNotes[workDate]).length) delete allNotes[workDate];
+      }
+    } else {
+      const cached = allCache[workDate];
+      const nextCoords = recomputeCoordinatesSummary(merged.jobs, dispRow?.coordinates || rawRow?.coordinates || cached?.coordinates);
+      const filename = rawRow?.filename || dispRow?.filename || cached?.filename || allDailyWork[workDate]?.filename || "雲端歷史紀錄";
+      const firstStaff = dispRow?.first_staff || cached?.firstStaff || allDailyWork[workDate]?.firstStaff || "";
+      allManual[workDate] = merged.manualAssignments;
+      allNotes[workDate] = merged.workNotes;
+      allDailyWork[workDate] = {
+        date: workDate,
+        filename,
+        firstStaff,
+        updatedAt: nowIso,
+        items: buildDailyWorkItemsFromPayload(
+          { jobs: merged.jobs, assignments: merged.assignments, roster: rosterWrap.roster || [] },
+          rosterWrap.roster || [],
+          rosterWrap.archivedRoster || []
+        )
+      };
+      allCache[workDate] = {
+        date: workDate,
+        filename,
+        firstStaff,
+        proximityKm: Number(dispRow?.proximity_km) || Number(cached?.proximityKm) || 10,
+        coordinates: nextCoords,
+        jobs: merged.jobs,
+        assignments: merged.assignments
+      };
+    }
+
+    saveJson("dispatch-manual-v1", allManual);
+    saveJson("dispatch-work-notes-v1", allNotes);
+    saveJson("dispatch-daily-work-v1", allDailyWork);
+    saveJson("dispatch-session-cache-v1", allCache);
+
+    await refreshCloudHistory();
+    notifyListeners("work_item_deleted");
+    return { error: null, teamRemoved: !teamStillHasJobs, dayEmpty: !merged.jobs.length };
+  }
+
   async function alignPreCreatedTeam(workDate, preTeamKey, targetTeamKey) {
     if (!isAdmin()) return { error: { message: "僅限最高使用者可對齊預建工作。" } };
     if (!workDate || !preTeamKey || !targetTeamKey) return { error: { message: "缺少必要對齊參數。" } };
@@ -3151,6 +3537,7 @@
     isRestrictedInspector,
     canUploadWork,
     canEditDailyNotes,
+    canManageCoordPresets,
     getMyStaffId,
     getMyStaffName,
     bindMyStaff,
@@ -3187,8 +3574,14 @@
     mergePreCreatedWithRaw,
     upsertPreCreatedJob,
     deletePreCreatedTeam,
+    deleteCloudWorkItem,
     alignPreCreatedTeam,
+    buildJobSignature,
+    buildJobLooseSignature,
     saveWorkNoteRow,
+    fetchCoordPresets,
+    upsertCoordPreset,
+    deleteCoordPreset,
     addAcceptanceRow,
     deleteAcceptanceRow,
     fetchAcceptanceRecords,
