@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.6";
+  window.APP_VERSION = "V3.7";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -507,6 +507,10 @@
     return isAdmin() || isInspector();
   }
 
+  function canAccessTools() {
+    return isAdmin() || isInspector();
+  }
+
   function getMyStaffId() {
     if (!isApproved() || isAssistant()) return "";
     return cloudState.profile?.staff_id || localStorage.getItem("dispatch-my-staff-id") || "";
@@ -542,6 +546,7 @@
       canUploadWork: canUploadWork(),
       canEditDailyNotes: canEditDailyNotes(),
       canManageCoordPresets: canManageCoordPresets(),
+      canAccessTools: canAccessTools(),
       user: cloudState.user,
       profile: cloudState.profile,
       myStaffId: getMyStaffId(),
@@ -649,6 +654,7 @@
         .rbac-banner{margin:0 0 16px;padding:11px 16px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
         .rbac-banner[hidden]{display:none}
         body.ac-role-inspector-only .module-nav a[href="upload.html"],body.ac-role-inspector-only .module-nav a[href="index.html"]{display:none!important}
+        body.ac-role-assistant-only .module-nav a[href="index.html"],body.ac-role-assistant-only .module-nav a[href="coordinates.html"],body.ac-role-assistant-only .module-nav a[href="tools.html"]{display:none!important}
         @media (max-width:640px){
           header{padding:12px 14px!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
           .module-nav{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:flex-start!important;width:100%!important;max-width:100%!important;gap:10px!important;padding-bottom:2px}
@@ -979,11 +985,22 @@
     const mustChangePw = needsPasswordChange();
     const admin = isAdmin();
     const assistant = isAssistant();
+    const assistantOnly = assistant;
     const inspectorOnly = isInspector();
     document.body?.classList?.toggle?.("ac-role-inspector-only", inspectorOnly);
-    document.querySelectorAll?.('.module-nav a[href="upload.html"], .module-nav a[href="index.html"]')?.forEach(el => {
+    document.body?.classList?.toggle?.("ac-role-assistant-only", assistantOnly);
+    document.querySelectorAll?.('.module-nav a[href="upload.html"]')?.forEach(el => {
       el.hidden = inspectorOnly;
       if (el.style) el.style.display = inspectorOnly ? "none" : "";
+    });
+    document.querySelectorAll?.('.module-nav a[href="index.html"]')?.forEach(el => {
+      const hide = inspectorOnly || assistantOnly;
+      el.hidden = hide;
+      if (el.style) el.style.display = hide ? "none" : "";
+    });
+    document.querySelectorAll?.('.module-nav a[href="coordinates.html"], .module-nav a[href="tools.html"]')?.forEach(el => {
+      el.hidden = assistantOnly;
+      if (el.style) el.style.display = assistantOnly ? "none" : "";
     });
 
     const gate = document.getElementById("app-login-gate");
@@ -1509,6 +1526,178 @@
     const nextList = readLocalCoordPresets().filter(p => p.id !== targetId);
     saveJson(COORD_PRESETS_STORAGE_KEY, nextList);
     notifyListeners("coord_presets_updated");
+    return { list: nextList, error: null };
+  }
+
+  const ANNOUNCEMENTS_STORAGE_KEY = "dispatch-announcements-v1";
+
+  function sortAnnouncementsList(list) {
+    return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+      const pinDiff = (b?.pinned ? 1 : 0) - (a?.pinned ? 1 : 0);
+      if (pinDiff !== 0) return pinDiff;
+      const ad = String(a?.meetingDate || "").trim();
+      const bd = String(b?.meetingDate || "").trim();
+      if (ad !== bd) {
+        if (!ad) return 1;
+        if (!bd) return -1;
+        return bd.localeCompare(ad);
+      }
+      const ac = String(a?.createdAt || "");
+      const bc = String(b?.createdAt || "");
+      if (ac !== bc) return bc.localeCompare(ac);
+      return String(b?.updatedAt || "").localeCompare(String(a?.updatedAt || ""));
+    });
+  }
+
+  function mapAnnouncementRow(r) {
+    return {
+      id: r.id,
+      title: String(r.title || "").trim(),
+      category: String(r.category || "開會紀錄").trim() || "開會紀錄",
+      meetingDate: r.meeting_date ? String(r.meeting_date).slice(0, 10) : "",
+      tags: String(r.tags || "").trim(),
+      content: String(r.content || ""),
+      pinned: Boolean(r.pinned),
+      createdBy: r.created_by || null,
+      createdByName: String(r.created_by_name || "").trim(),
+      createdAt: r.created_at || "",
+      updatedAt: r.updated_at || ""
+    };
+  }
+
+  function readLocalAnnouncements() {
+    return sortAnnouncementsList(loadJson(ANNOUNCEMENTS_STORAGE_KEY, []));
+  }
+
+  async function fetchAnnouncements() {
+    if (isAssistant()) {
+      return { data: [], error: { message: "僅限檢驗員與管理員可使用常用功能。" } };
+    }
+    if (!cloudState.supabase || !cloudState.user || !isApproved()) {
+      return { data: readLocalAnnouncements(), error: null };
+    }
+    const { data, error } = await cloudState.supabase
+      .from("announcements")
+      .select("id,title,category,meeting_date,tags,content,pinned,created_by,created_by_name,created_at,updated_at")
+      .order("pinned", { ascending: false })
+      .order("meeting_date", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.warn("讀取 announcements 失敗:", error.message);
+      return { data: readLocalAnnouncements(), error };
+    }
+    const mapped = sortAnnouncementsList((data || []).map(mapAnnouncementRow));
+    saveJson(ANNOUNCEMENTS_STORAGE_KEY, mapped);
+    return { data: mapped, error: null };
+  }
+
+  async function upsertAnnouncement(input = {}) {
+    if (!isAdmin()) {
+      return { data: null, error: { message: "僅限管理員可發布或編輯公告。" } };
+    }
+    const title = String(input.title || "").trim();
+    const category = String(input.category || "開會紀錄").trim() || "開會紀錄";
+    const meetingDateRaw = String(input.meetingDate || "").trim();
+    const meetingDate = /^\d{4}-\d{2}-\d{2}$/.test(meetingDateRaw) ? meetingDateRaw : null;
+    const tags = String(input.tags || "").trim();
+    const content = String(input.content || "").trim();
+    const pinned = Boolean(input.pinned);
+
+    if (!title || !content) {
+      return { data: null, error: { message: "請填寫公告標題與內容。" } };
+    }
+
+    const existingList = readLocalAnnouncements();
+    const targetId = String(input.id || "").trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId);
+    const nowIso = new Date().toISOString();
+    const authorName = getMyStaffName() || cloudState.profile?.display_name || formatUserDisplay(cloudState.user?.email) || "管理員";
+    let savedRow = null;
+
+    if (cloudState.supabase && cloudState.user) {
+      if (isUuid) {
+        const { data, error } = await cloudState.supabase
+          .from("announcements")
+          .update({
+            title,
+            category,
+            meeting_date: meetingDate,
+            tags,
+            content,
+            pinned,
+            updated_at: nowIso
+          })
+          .eq("id", targetId)
+          .select("id,title,category,meeting_date,tags,content,pinned,created_by,created_by_name,created_at,updated_at")
+          .single();
+        if (error) return { data: null, error };
+        savedRow = mapAnnouncementRow(data);
+      } else {
+        const { data, error } = await cloudState.supabase
+          .from("announcements")
+          .insert({
+            title,
+            category,
+            meeting_date: meetingDate,
+            tags,
+            content,
+            pinned,
+            created_by: cloudState.user.id,
+            created_by_name: authorName,
+            created_at: nowIso,
+            updated_at: nowIso
+          })
+          .select("id,title,category,meeting_date,tags,content,pinned,created_by,created_by_name,created_at,updated_at")
+          .single();
+        if (error) return { data: null, error };
+        savedRow = mapAnnouncementRow(data);
+      }
+    } else {
+      const existingItem = existingList.find(a => a.id === targetId);
+      const localId = targetId || `ann-local-${Date.now().toString(36)}`;
+      savedRow = {
+        id: localId,
+        title,
+        category,
+        meetingDate: meetingDate || "",
+        tags,
+        content,
+        pinned,
+        createdBy: existingItem?.createdBy || cloudState.user?.id || null,
+        createdByName: existingItem?.createdByName || authorName,
+        createdAt: existingItem?.createdAt || nowIso,
+        updatedAt: nowIso
+      };
+    }
+
+    const nextList = sortAnnouncementsList([
+      ...existingList.filter(a => a.id !== targetId && a.id !== savedRow.id),
+      savedRow
+    ]);
+    saveJson(ANNOUNCEMENTS_STORAGE_KEY, nextList);
+    notifyListeners("announcements_updated");
+    return { data: savedRow, list: nextList, error: null };
+  }
+
+  async function deleteAnnouncement(id) {
+    if (!isAdmin()) {
+      return { error: { message: "僅限管理員可刪除公告。" } };
+    }
+    const targetId = String(id || "").trim();
+    if (!targetId) return { error: { message: "缺少公告識別碼。" } };
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId);
+
+    if (cloudState.supabase && cloudState.user && isUuid) {
+      const { error } = await cloudState.supabase
+        .from("announcements")
+        .delete()
+        .eq("id", targetId);
+      if (error) return { error };
+    }
+
+    const nextList = sortAnnouncementsList(readLocalAnnouncements().filter(a => a.id !== targetId));
+    saveJson(ANNOUNCEMENTS_STORAGE_KEY, nextList);
+    notifyListeners("announcements_updated");
     return { list: nextList, error: null };
   }
 
@@ -3225,6 +3414,16 @@
   function redirectToRoleHomeIfNeeded({ isFreshLogin = false } = {}) {
     const targetFile = getRoleLandingFile();
     const curPath = String(location.pathname || "");
+    const baseDir = curPath.replace(/[^/]*$/, "");
+    if (isAssistant()) {
+      const forbiddenForAssistant = ["index.html", "coordinates.html", "tools.html"].some(
+        fn => curPath === fn || curPath.endsWith("/" + fn)
+      );
+      if (forbiddenForAssistant) {
+        location.href = `${baseDir || "/"}${targetFile}`;
+        return true;
+      }
+    }
     const isBareRoot = curPath === "" || curPath.endsWith("/");
     const alreadyOnTarget = curPath === targetFile || curPath.endsWith("/" + targetFile);
     if (!isFreshLogin && !isBareRoot) return false;
@@ -3232,7 +3431,6 @@
       return false;
     }
     if (alreadyOnTarget) return false;
-    const baseDir = curPath.replace(/[^/]*$/, "");
     location.href = `${baseDir || "/"}${targetFile}`;
     return true;
   }
@@ -3538,6 +3736,7 @@
     canUploadWork,
     canEditDailyNotes,
     canManageCoordPresets,
+    canAccessTools,
     getMyStaffId,
     getMyStaffName,
     bindMyStaff,
@@ -3582,6 +3781,9 @@
     fetchCoordPresets,
     upsertCoordPreset,
     deleteCoordPreset,
+    fetchAnnouncements,
+    upsertAnnouncement,
+    deleteAnnouncement,
     addAcceptanceRow,
     deleteAcceptanceRow,
     fetchAcceptanceRecords,

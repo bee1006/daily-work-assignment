@@ -242,10 +242,10 @@
       <a href="upload.html">上傳工作</a>
       <a href="index.html">派工任務</a>
       <a href="coordinates.html">座標安排</a>
-      <span class="muted">匯出雲端</span>
+      <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.6</span>
+      <span class="app-ver-badge">V3.7</span>
     </nav>
   </header>
 
@@ -285,7 +285,7 @@
         <button class="btn primary" id="cloud-save-daily" type="button">☁ 儲存變更到雲端</button>
         <a class="btn" id="goto-edit-dispatch" href="index.html">✎ 回派工任務調整</a>
         <button class="btn" id="toolbar-history-btn" type="button">☁ 歷史查詢</button>
-        <button class="btn" id="print-btn" type="button">🖨 列印總表</button>
+        <button class="btn primary" id="export-excel-btn" type="button">📥 工作匯出</button>
       </div>
     </div>
 
@@ -535,6 +535,59 @@
     const params = new URLSearchParams(location.search);
     let currentDate = params.get("date") || todayIso();
 
+    function buildRawJobsByTeam(dateStr) {
+      const sessionCacheDay = loadJson("dispatch-session-cache-v1", {})[dateStr];
+      const historyDay = window.AppCloud?.getSnapshot?.()?.historyRows?.find(r => r.work_date === dateStr);
+      const rawJobsForDay = sessionCacheDay?.jobs?.length ? sessionCacheDay.jobs : (historyDay?.payload?.jobs || []);
+      const rawJobsByTeam = new Map();
+      for (const j of rawJobsForDay) {
+        const k = `${j.contract}|||${j.crew}`;
+        if (!rawJobsByTeam.has(k)) rawJobsByTeam.set(k, []);
+        rawJobsByTeam.get(k).push(j);
+      }
+      return rawJobsByTeam;
+    }
+
+    function withLocation(desc, loc) {
+      const d = String(desc || "").trim();
+      const l = String(loc || "").trim();
+      if (!l || d.includes(l)) return d;
+      return d ? `${d}\n📍 施工地點：${l}` : `📍 施工地點：${l}`;
+    }
+
+    function resolveItemDescriptions(item, rawJobsByTeam) {
+      const teamJobs = rawJobsByTeam.get(`${item.contract}|||${item.crew}`) || [];
+      let fullList;
+      if (teamJobs.length) {
+        fullList = [...new Set(teamJobs.map(j => withLocation(j.description || j.workSummary, j.location)).filter(Boolean))];
+      } else {
+        const descs = (item.fullDescriptions && item.fullDescriptions.length)
+          ? item.fullDescriptions
+          : (item.descriptions || []);
+        const base = descs.map(d => String(d || "").trim()).filter(Boolean);
+        const joined = base.join("\n");
+        const locs = [...new Set((item.locations || []).map(l => String(l || "").trim()).filter(l => l && !joined.includes(l)))];
+        fullList = [...base];
+        if (locs.length) fullList.push(locs.map(l => `📍 施工地點：${l}`).join("\n"));
+      }
+      const shortSource = (item.descriptions && item.descriptions.length)
+        ? item.descriptions
+        : (teamJobs.length ? teamJobs.map(j => j.description || j.workSummary) : fullList);
+      const shortList = [...new Set(shortSource.map(cleanWorkSummary).filter(Boolean))];
+      const absorbed = item.absorbedPre || teamJobs.find(j => j.absorbedPre)?.absorbedPre || null;
+      if (absorbed) {
+        const lines = [];
+        if (absorbed.preDescriptions?.length) lines.push(`工作內容：${absorbed.preDescriptions.join("／")}`);
+        if (absorbed.preLocations?.length) lines.push(`地點：${absorbed.preLocations.join("；")}`);
+        if (absorbed.preTimes?.length) lines.push(`時段：${absorbed.preTimes.join("、")}`);
+        if (lines.length) fullList.push(`── 原預建紀錄（已自動補齊）：\n${lines.join("\n")}`);
+      }
+      return {
+        shortDesc: shortList.join("／"),
+        fullDetail: fullList.join("\n──────────\n")
+      };
+    }
+
     function renderPage() {
       window.__workTipDateGuard?.(currentDate);
       $("work-date-picker").value = currentDate;
@@ -622,57 +675,10 @@
       const workNotesAll = loadJson("dispatch-work-notes-v1", {});
       const workNotes = workNotesAll[currentDate] || {};
 
-      const sessionCacheDay = loadJson("dispatch-session-cache-v1", {})[currentDate];
-      const historyDay = window.AppCloud?.getSnapshot?.()?.historyRows?.find(r => r.work_date === currentDate);
-      const rawJobsForDay = sessionCacheDay?.jobs?.length ? sessionCacheDay.jobs : (historyDay?.payload?.jobs || []);
-      const rawJobsByTeam = new Map();
-      for (const j of rawJobsForDay) {
-        const k = `${j.contract}|||${j.crew}`;
-        if (!rawJobsByTeam.has(k)) rawJobsByTeam.set(k, []);
-        rawJobsByTeam.get(k).push(j);
-      }
-
-      const withLocation = (desc, loc) => {
-        const d = String(desc || "").trim();
-        const l = String(loc || "").trim();
-        if (!l || d.includes(l)) return d;
-        return d ? `${d}\n📍 施工地點：${l}` : `📍 施工地點：${l}`;
-      };
-      const resolveItemDescriptions = item => {
-        const teamJobs = rawJobsByTeam.get(`${item.contract}|||${item.crew}`) || [];
-        let fullList;
-        if (teamJobs.length) {
-          fullList = [...new Set(teamJobs.map(j => withLocation(j.description || j.workSummary, j.location)).filter(Boolean))];
-        } else {
-          const descs = (item.fullDescriptions && item.fullDescriptions.length)
-            ? item.fullDescriptions
-            : (item.descriptions || []);
-          const base = descs.map(d => String(d || "").trim()).filter(Boolean);
-          const joined = base.join("\n");
-          const locs = [...new Set((item.locations || []).map(l => String(l || "").trim()).filter(l => l && !joined.includes(l)))];
-          fullList = [...base];
-          if (locs.length) fullList.push(locs.map(l => `📍 施工地點：${l}`).join("\n"));
-        }
-        const shortSource = (item.descriptions && item.descriptions.length)
-          ? item.descriptions
-          : (teamJobs.length ? teamJobs.map(j => j.description || j.workSummary) : fullList);
-        const shortList = [...new Set(shortSource.map(cleanWorkSummary).filter(Boolean))];
-        const absorbed = item.absorbedPre || teamJobs.find(j => j.absorbedPre)?.absorbedPre || null;
-        if (absorbed) {
-          const lines = [];
-          if (absorbed.preDescriptions?.length) lines.push(`工作內容：${absorbed.preDescriptions.join("／")}`);
-          if (absorbed.preLocations?.length) lines.push(`地點：${absorbed.preLocations.join("；")}`);
-          if (absorbed.preTimes?.length) lines.push(`時段：${absorbed.preTimes.join("、")}`);
-          if (lines.length) fullList.push(`── 原預建紀錄（已自動補齊）：\n${lines.join("\n")}`);
-        }
-        return {
-          shortDesc: shortList.join("／"),
-          fullDetail: fullList.join("\n──────────\n")
-        };
-      };
+      const rawJobsByTeam = buildRawJobsByTeam(currentDate);
 
       const buildRowFromItem = (item, origIdx, label, bClass, zoneKey = "") => {
-        const { shortDesc, fullDetail } = resolveItemDescriptions(item);
+        const { shortDesc, fullDetail } = resolveItemDescriptions(item, rawJobsByTeam);
         const teamJobs = rawJobsByTeam.get(`${item.contract}|||${item.crew}`) || [];
         const preJob = teamJobs.find(j => j.preCreated);
         const absorbed = item.absorbedPre || teamJobs.find(j => j.absorbedPre)?.absorbedPre || null;
@@ -1009,7 +1015,458 @@
     });
 
     $("show-all-zones").addEventListener("change", renderPage);
-    $("print-btn").addEventListener("click", () => window.print());
+
+    function formatAcceptanceEntryText(rec) {
+      const head = [String(rec?.zone || "").trim(), String(rec?.batch || "").trim()].filter(Boolean).join(" ");
+      const note = String(rec?.note || "").trim();
+      if (!head) return note;
+      return note ? `${head}（${note}）` : head;
+    }
+
+    function buildDailyExportRows(dateStr = currentDate) {
+      const rosterData = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
+      const roster = rosterData.roster || [];
+      const archivedRoster = rosterData.archivedRoster || [];
+      const dayAttendance = (rosterData.daily || {})[dateStr] || {};
+      const dayWork = loadJson("dispatch-daily-work-v1", {})[dateStr];
+      const items = (dayWork?.items || []).slice().sort((a, b) => zoneOrderIndex(a.contract) - zoneOrderIndex(b.contract) || (a.order || 0) - (b.order || 0));
+      const rawJobsByTeam = buildRawJobsByTeam(dateStr);
+      const accList = loadJson("dispatch-acceptance-v1", {})[dateStr] || [];
+
+      const itemsByStaffId = new Map();
+      const unassignedItems = [];
+      for (const item of items) {
+        if (item.staffId) {
+          if (!itemsByStaffId.has(item.staffId)) itemsByStaffId.set(item.staffId, []);
+          itemsByStaffId.get(item.staffId).push(item);
+        } else {
+          unassignedItems.push(item);
+        }
+      }
+
+      const accByName = new Map();
+      for (const rec of accList) {
+        const name = String(rec?.staff || "").trim();
+        if (!name) continue;
+        if (!accByName.has(name)) accByName.set(name, []);
+        const txt = formatAcceptanceEntryText(rec);
+        if (txt) accByName.get(name).push(txt);
+      }
+
+      const members = roster.map(s => ({ ...s, transferred: false }));
+      const activeIds = new Set(members.map(s => s.id));
+      for (const s of archivedRoster) {
+        if (activeIds.has(s.id)) continue;
+        const hasWork = itemsByStaffId.has(s.id);
+        const hasLeave = dayAttendance[s.id] && !dayAttendance[s.id].attending;
+        const hasAcc = accByName.has(s.name);
+        if (hasWork || hasLeave || hasAcc) {
+          members.push({ ...s, transferred: true });
+        }
+      }
+
+      const buildItemEntry = item => {
+        const info = contractShortLabel(item.contract);
+        const times = (item.times || []).filter(Boolean).join("、");
+        const { fullDetail } = resolveItemDescriptions(item, rawJobsByTeam);
+        const detail = fullDetail || item.crew || "";
+        const header = `【${info.label}】${times ? `（${times}）` : ""}`;
+        return {
+          header,
+          detail,
+          isNight: isNightTime(times),
+          text: detail ? `${header}\n${detail}` : header
+        };
+      };
+
+      const rows = members.map(m => {
+        const rec = dayAttendance[m.id];
+        const isLeave = Boolean(rec && !rec.attending);
+        const mItems = itemsByStaffId.get(m.id) || [];
+        const workEntries = mItems.map(buildItemEntry);
+        const leaveNote = isLeave ? String(rec?.note || "").trim() : "";
+        const leaveText = isLeave ? (leaveNote ? `休假（${leaveNote}）` : "休假") : "";
+
+        let workContent = "";
+        if (isLeave) {
+          workContent = workEntries.length ? `${leaveText}\n${workEntries.map(e => e.text).join("\n\n")}` : leaveText;
+        } else if (workEntries.length) {
+          workContent = workEntries.map(e => e.text).join("\n\n");
+        } else if (rec?.attending) {
+          if (rec.statusType === "acceptance" || rec.statusType === "overtime_acceptance" || (rec.noncritical && m.id !== "staff-1")) {
+            workContent = "驗收";
+          } else if (rec.statusType === "night") {
+            workContent = "夜班";
+          }
+        }
+
+        const accEntries = accByName.get(m.name) || [];
+        const acc1 = accEntries[0] || "";
+        const acc2 = accEntries[1] || "";
+        const acc3 = accEntries.length > 3 ? accEntries.slice(2).join("\n") : (accEntries[2] || "");
+        const attExtraNote = (!isLeave && rec?.note) ? String(rec.note).trim() : "";
+        return {
+          name: m.transferred ? `${m.name}（調走）` : m.name,
+          workContent,
+          workEntries,
+          leaveText,
+          acc1,
+          acc2,
+          acc3,
+          newInstall: "",
+          note: attExtraNote,
+          isLeave
+        };
+      });
+
+      if (unassignedItems.length) {
+        const unassignedEntries = unassignedItems.map(buildItemEntry);
+        rows.push({
+          name: "待指派",
+          workContent: unassignedEntries.map(e => e.text).join("\n\n"),
+          workEntries: unassignedEntries,
+          leaveText: "",
+          acc1: "",
+          acc2: "",
+          acc3: "",
+          newInstall: "",
+          note: "",
+          isLeave: false
+        });
+      }
+      return rows;
+    }
+
+    function encodeUtf8Bytes(str) {
+      if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+      const out = [];
+      for (let i = 0; i < str.length; i++) {
+        let cp = str.charCodeAt(i);
+        if (cp >= 0xd800 && cp <= 0xdbff && i + 1 < str.length) {
+          const lo = str.charCodeAt(i + 1);
+          if (lo >= 0xdc00 && lo <= 0xdfff) {
+            cp = 0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
+            i++;
+          }
+        }
+        if (cp < 0x80) out.push(cp);
+        else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+        else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+        else out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+      }
+      return new Uint8Array(out);
+    }
+
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32Bytes(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function buildZipBytes(files) {
+      const localParts = [];
+      const cdParts = [];
+      let offset = 0;
+      for (const f of files) {
+        const nameBytes = encodeUtf8Bytes(f.name);
+        const data = typeof f.data === "string" ? encodeUtf8Bytes(f.data) : f.data;
+        const crc = crc32Bytes(data);
+        const lf = new Uint8Array(30 + nameBytes.length + data.length);
+        const dv = new DataView(lf.buffer);
+        dv.setUint32(0, 0x04034b50, true);
+        dv.setUint16(4, 20, true);
+        dv.setUint16(6, 0x0800, true);
+        dv.setUint16(8, 0, true);
+        dv.setUint16(10, 0, true);
+        dv.setUint16(12, 0x5421, true);
+        dv.setUint32(14, crc, true);
+        dv.setUint32(18, data.length, true);
+        dv.setUint32(22, data.length, true);
+        dv.setUint16(26, nameBytes.length, true);
+        dv.setUint16(28, 0, true);
+        lf.set(nameBytes, 30);
+        lf.set(data, 30 + nameBytes.length);
+        localParts.push(lf);
+
+        const cd = new Uint8Array(46 + nameBytes.length);
+        const cdv = new DataView(cd.buffer);
+        cdv.setUint32(0, 0x02014b50, true);
+        cdv.setUint16(4, 20, true);
+        cdv.setUint16(6, 20, true);
+        cdv.setUint16(8, 0x0800, true);
+        cdv.setUint16(10, 0, true);
+        cdv.setUint16(12, 0, true);
+        cdv.setUint16(14, 0x5421, true);
+        cdv.setUint32(16, crc, true);
+        cdv.setUint32(20, data.length, true);
+        cdv.setUint32(24, data.length, true);
+        cdv.setUint16(28, nameBytes.length, true);
+        cdv.setUint16(30, 0, true);
+        cdv.setUint16(32, 0, true);
+        cdv.setUint16(34, 0, true);
+        cdv.setUint16(36, 0, true);
+        cdv.setUint32(38, 0, true);
+        cdv.setUint32(42, offset, true);
+        cd.set(nameBytes, 46);
+        cdParts.push(cd);
+
+        offset += lf.length;
+      }
+      const cdSize = cdParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      const total = offset + cdSize + 22;
+      const out = new Uint8Array(total);
+      let pos = 0;
+      for (const p of localParts) { out.set(p, pos); pos += p.length; }
+      for (const p of cdParts) { out.set(p, pos); pos += p.length; }
+      out.set(eocd, pos);
+      return out;
+    }
+
+    function xmlEsc(str) {
+      return String(str ?? "")
+        .replace(/\r\n?/g, "\n")
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, "")
+        .replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+    }
+
+    function estimateRowHeightPt(cells, colWidths) {
+      let maxLines = 1;
+      cells.forEach((val, idx) => {
+        const w = Math.max(8, (colWidths[idx] || 18) - 2);
+        const lines = String(val || "").split("\n");
+        let wrapped = 0;
+        for (const ln of lines) {
+          let units = 0;
+          for (const ch of ln) units += ch.charCodeAt(0) > 255 ? 1.85 : 1;
+          wrapped += Math.max(1, Math.ceil(units / w));
+        }
+        if (wrapped > maxLines) maxLines = wrapped;
+      });
+      return Math.max(30, maxLines * 16 + 12);
+    }
+
+    function buildDailyExportWorkbookBytes(dateStr = currentDate) {
+      const rows = buildDailyExportRows(dateStr);
+      const { roc, weekday } = formatRocAndWeekday(dateStr);
+      const weather = loadJson("dispatch-weather-v1", {})[dateStr] || "晴";
+      const title = `台電檢驗員每日工作與驗收總表｜${roc}（${weekday}）· 天氣：${weather}`;
+      const headers = ["姓名", "工區＋詳細工作內容", "驗收案件(一)", "驗收案件(二)", "驗收案件(三)", "新增設", "備註"];
+      const colLetters = ["A", "B", "C", "D", "E", "F", "G"];
+      const colWidths = [13, 56, 25, 25, 25, 18, 24];
+
+      const makeCell = (ref, val, styleId) => {
+        const safe = xmlEsc(val);
+        return `<c r="${ref}" t="inlineStr" s="${styleId}"><is><t xml:space="preserve">${safe}</t></is></c>`;
+      };
+
+      const sheetRowsXml = [];
+      sheetRowsXml.push(`<row r="1" ht="32" customHeight="1">${colLetters.map((c, idx) => makeCell(`${c}1`, idx === 0 ? title : "", 1)).join("")}</row>`);
+      sheetRowsXml.push(`<row r="2" ht="28" customHeight="1">${headers.map((h, idx) => makeCell(`${colLetters[idx]}2`, h, 2)).join("")}</row>`);
+
+      const mergeRefs = ["A1:G1"];
+      let nextSheetRow = 3;
+
+      rows.forEach((rowObj, idx) => {
+        const isEven = idx % 2 === 1;
+        const nameStyle = rowObj.isLeave ? 7 : (isEven ? 6 : 5);
+        const bodyStyle = rowObj.isLeave ? 8 : (isEven ? 4 : 3);
+        const entries = Array.isArray(rowObj.workEntries) ? rowObj.workEntries : [];
+
+        const subRows = [];
+        if (rowObj.isLeave && rowObj.leaveText) {
+          subRows.push({ bText: rowObj.leaveText, bStyle: 8, isBanner: false });
+        }
+        for (const ent of entries) {
+          subRows.push({ bText: ent.header, bStyle: ent.isNight ? 10 : 9, isBanner: true });
+          if (ent.detail) {
+            subRows.push({ bText: ent.detail, bStyle: isEven ? 4 : 3, isBanner: false });
+          }
+        }
+        if (!subRows.length) {
+          subRows.push({ bText: rowObj.workContent || "", bStyle: bodyStyle, isBanner: false });
+        }
+
+        const startRow = nextSheetRow;
+        subRows.forEach((sr, sIdx) => {
+          const rNum = nextSheetRow++;
+          const isFirst = sIdx === 0;
+          const rowVals = isFirst
+            ? [rowObj.name, sr.bText, rowObj.acc1, rowObj.acc2, rowObj.acc3, rowObj.newInstall, rowObj.note]
+            : ["", sr.bText, "", "", "", "", ""];
+          let ht = sr.isBanner
+            ? Math.max(26, estimateRowHeightPt([sr.bText], [Math.round(colWidths[1] * 0.82)]) + 2)
+            : (subRows.length > 1 ? Math.max(24, estimateRowHeightPt(["", sr.bText], colWidths) - 4) : estimateRowHeightPt(rowVals, colWidths));
+          if (isFirst && subRows.length > 1) {
+            const sideHt = estimateRowHeightPt([rowObj.name, "", rowObj.acc1, rowObj.acc2, rowObj.acc3, rowObj.newInstall, rowObj.note], colWidths);
+            if (sideHt > ht * subRows.length) {
+              ht = Math.max(ht, Math.ceil(sideHt / subRows.length));
+            }
+          }
+          const cellsXml = rowVals.map((v, cIdx) => {
+            const st = cIdx === 0 ? nameStyle : (cIdx === 1 ? sr.bStyle : bodyStyle);
+            return makeCell(`${colLetters[cIdx]}${rNum}`, v, st);
+          }).join("");
+          sheetRowsXml.push(`<row r="${rNum}" ht="${ht}" customHeight="1">${cellsXml}</row>`);
+        });
+        const endRow = nextSheetRow - 1;
+        if (endRow > startRow) {
+          for (const col of ["A", "C", "D", "E", "F", "G"]) {
+            mergeRefs.push(`${col}${startRow}:${col}${endRow}`);
+          }
+        }
+      });
+
+      const lastRow = Math.max(2, nextSheetRow - 1);
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="每日工作匯出" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+      const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="7">
+    <font><sz val="11"/><color rgb="FF172A3A"/><name val="微軟正黑體"/></font>
+    <font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="微軟正黑體"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="微軟正黑體"/></font>
+    <font><b/><sz val="11"/><color rgb="FFB42318"/><name val="微軟正黑體"/></font>
+    <font><b/><sz val="11"/><color rgb="FF17364C"/><name val="微軟正黑體"/></font>
+    <font><b/><sz val="12"/><color rgb="FF000000"/><name val="微軟正黑體"/></font>
+    <font><b/><sz val="12"/><color rgb="FFDC2626"/><name val="微軟正黑體"/></font>
+  </fonts>
+  <fills count="7">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF17364C"/><bgColor rgb="FF17364C"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF087F78"/><bgColor rgb="FF087F78"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF5F5"/><bgColor rgb="FFFFF5F5"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor rgb="FFF8FAFC"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF08A"/><bgColor rgb="FFFEF08A"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFB8C7D1"/></left>
+      <right style="thin"><color rgb="FFB8C7D1"/></right>
+      <top style="thin"><color rgb="FFB8C7D1"/></top>
+      <bottom style="thin"><color rgb="FFB8C7D1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="11">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+</styleSheet>`;
+
+      const colsXml = colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+  <dimension ref="A1:G${lastRow}"/>
+  <sheetViews>
+    <sheetView workbookViewId="0">
+      <pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="24"/>
+  <cols>${colsXml}</cols>
+  <sheetData>${sheetRowsXml.join("")}</sheetData>
+  <mergeCells count="${mergeRefs.length}">${mergeRefs.map(r => `<mergeCell ref="${r}"/>`).join("")}</mergeCells>
+  <pageMargins left="0.35" right="0.35" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>
+  <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+
+      const bytes = buildZipBytes([
+        { name: "[Content_Types].xml", data: contentTypesXml },
+        { name: "_rels/.rels", data: rootRelsXml },
+        { name: "xl/workbook.xml", data: workbookXml },
+        { name: "xl/_rels/workbook.xml.rels", data: workbookRelsXml },
+        { name: "xl/styles.xml", data: stylesXml },
+        { name: "xl/worksheets/sheet1.xml", data: sheetXml }
+      ]);
+      return { bytes, rowCount: rows.length, rows };
+    }
+
+    window.__buildDailyExportRows = buildDailyExportRows;
+    window.__buildDailyExportWorkbookBytes = buildDailyExportWorkbookBytes;
+
+    function exportDailyExcel() {
+      const dateStr = currentDate || todayIso();
+      const [y, m, d] = dateStr.split("-");
+      const rocY = Number(y) - 1911;
+      const filename = `每日工作匯出_${rocY}-${m}-${d}.xlsx`;
+      const { bytes, rowCount } = buildDailyExportWorkbookBytes(dateStr);
+      const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setDailyCloudStatus(`✓ 已匯出 Excel：${filename}（共 ${rowCount} 人）`, "ok");
+    }
+
+    $("export-excel-btn").addEventListener("click", exportDailyExcel);
 
     $("accept-hint").addEventListener("click", e => {
       if (window.AppCloud?.isAssistant()) return;

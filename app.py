@@ -534,6 +534,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (ROOT / "daily.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/upload.html":
             return self._send(200, (ROOT / "upload.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/tools.html":
+            return self._send(200, (ROOT / "tools.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/version.js":
             return self._send(200, (ROOT / "version.js").read_bytes(), "text/javascript; charset=utf-8")
         if path == "/brand-icon.svg":

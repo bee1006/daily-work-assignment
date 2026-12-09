@@ -812,3 +812,49 @@ grant select, insert, update, delete on public.coordinate_presets to authenticat
 insert into public.coordinate_presets (name, code, sort_order)
 select '桃園配電中心', 'B3529AD41', 1
 where not exists (select 1 from public.coordinate_presets);
+
+-- 10. Announcements (常用功能：公告事項 / 開會紀錄)
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default '開會紀錄',
+  meeting_date date,
+  tags text not null default '',
+  content text not null default '',
+  pinned boolean not null default false,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  created_by_name text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists announcements_list_idx
+  on public.announcements (pinned desc, meeting_date desc nulls last, created_at desc);
+
+create index if not exists announcements_created_by_idx
+  on public.announcements (created_by);
+
+alter table public.announcements enable row level security;
+
+drop policy if exists "Team reads announcements" on public.announcements;
+create policy "Team reads announcements"
+  on public.announcements for select to authenticated
+  using ((select public.is_approved()) and not (select public.is_assistant()));
+
+drop policy if exists "Admins insert announcements" on public.announcements;
+create policy "Admins insert announcements"
+  on public.announcements for insert to authenticated
+  with check ((select public.is_admin()));
+
+drop policy if exists "Admins update announcements" on public.announcements;
+create policy "Admins update announcements"
+  on public.announcements for update to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+drop policy if exists "Admins delete announcements" on public.announcements;
+create policy "Admins delete announcements"
+  on public.announcements for delete to authenticated
+  using ((select public.is_admin()));
+
+grant select, insert, update, delete on public.announcements to authenticated;

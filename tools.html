@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>台電檢驗員｜常用功能</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='15' fill='%2317364c' stroke='%2359c5b2' stroke-width='3'/%3E%3Cg transform='rotate(-35 32 33)'%3E%3Crect x='29' y='29' width='6' height='19' rx='2' fill='%238b4e24'/%3E%3Cpolygon points='29.5,51.5 34.5,51.5 32.8,57 31.2,57' fill='%23f59e0b'/%3E%3Crect x='15' y='13' width='34' height='17' rx='4' fill='%23223e54' stroke='%23fde047' stroke-width='2'/%3E%3Cpolygon points='33,17 29.5,22 32,22 31,26 35,21 32.5,21' fill='%23fde047'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3.5.2">
+  <link rel="manifest" href="manifest.webmanifest?v=3.5.2">
+  <meta name="apple-mobile-web-app-title" content="台電檢驗員">
+  <meta name="application-name" content="台電檢驗員">
+  <meta name="theme-color" content="#17364c">
+  <style>
+    :root{
+      --ink:#172a3a;
+      --muted:#6d7b86;
+      --line:#dce5e9;
+      --paper:#fff;
+      --bg:#f3f7f8;
+      --teal:#087f78;
+      --teal2:#dff3ef;
+      --navy:#17364c;
+      --shadow:0 12px 32px #1832450c;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;font-size:15px}
+    header{background:var(--navy);color:#fff;padding:16px max(24px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;gap:12px;align-items:center;flex-shrink:0}
+    .mark{height:42px;width:42px;border-radius:11px;background:#0d2235;display:grid;place-items:center;overflow:hidden;flex-shrink:0;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+    .mark svg{width:100%;height:100%;display:block}
+    .brand strong{display:block;font-size:18px;letter-spacing:.04em}
+    .brand span{font-size:12px;color:#b8cbd4}
+    .module-nav{display:flex;align-items:center;justify-content:flex-end;gap:6px 14px;flex-wrap:wrap;max-width:900px}
+    .module-nav a,.module-nav span{font-size:15px;line-height:1.2;text-decoration:none;white-space:nowrap}
+    .module-nav a{color:#dce9ed}
+    .module-nav a:hover{color:#fff}
+    .module-nav .current{font-weight:800;color:#6fe0c9}
+    .module-nav .muted{color:#91a9b2}
+    .app-ver-badge{font-size:12px;font-weight:800;color:#93c5fd;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);padding:3px 8px;border-radius:12px;letter-spacing:.04em}
+    .module-nav a.nav-btn,.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:5px 11px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2;transition:all .15s;text-decoration:none}
+    .module-nav a.nav-btn:hover,.nav-btn:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+    .cloud-dot{width:7px;height:7px;border-radius:50%;background:#9bb0b8;display:inline-block;transition:all .2s}
+    .cloud-dot.connected{background:#38d39f;box-shadow:0 0 6px #38d39f}
+
+    main{max-width:1120px;margin:28px auto;padding:0 22px 60px}
+    .intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px;gap:16px;flex-wrap:wrap}
+    .eyebrow{font-size:11px;letter-spacing:.15em;color:var(--teal);font-weight:800}
+    .intro h1{font-size:27px;margin:7px 0 6px}
+    .intro p{margin:0;color:var(--muted);font-size:14px}
+
+    /* Sub-feature navigation tabs */
+    .tools-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    .tools-tabs[hidden],.ann-toolbar[hidden]{display:none}
+    .tools-tab{border:1px solid var(--line);background:#fff;color:#425966;border-radius:12px;padding:10px 16px;font:700 14px inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.15s;box-shadow:0 2px 6px #18324508}
+    .tools-tab:hover{border-color:var(--teal);color:var(--teal)}
+    .tools-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+    .tab-badge{font-size:11px;font-weight:800;padding:2px 7px;border-radius:10px;background:#f1f5f9;color:#64748b}
+    .tools-tab.active .tab-badge{background:rgba(255,255,255,0.18);color:#e2e8f0}
+
+    .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+    .ann-toolbar{display:grid;gap:14px}
+    .ann-toolbar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .ann-search-box{position:relative;flex:1 1 320px;display:flex;align-items:center}
+    .ann-search-icon{position:absolute;left:13px;font-size:15px;color:#73838d;pointer-events:none}
+    .ann-search-box input{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 38px 11px 38px;font:15px inherit;color:var(--ink);background:#fbfdfd}
+    .ann-search-box input:focus{outline:2px solid #087f7828;border-color:var(--teal);background:#fff}
+    .ann-search-clear{position:absolute;right:8px;border:0;background:#e2e8f0;color:#475569;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:800;cursor:pointer;display:grid;place-items:center}
+    .ann-search-clear[hidden]{display:none}
+    .ann-search-clear:hover{background:#cbd5e1;color:#1e293b}
+    .ann-toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .ann-count-pill{font-size:12.5px;font-weight:700;color:#425966;background:#eef5f6;border-radius:20px;padding:6px 12px;white-space:nowrap}
+    .btn-primary{border:0;border-radius:10px;background:var(--teal);color:#fff;padding:10px 16px;font:700 14px inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:.15s}
+    .btn-primary:hover:not(:disabled){background:#066b65}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+    .btn-primary[hidden]{display:none}
+    .btn-secondary{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);padding:9px 14px;font:700 13.5px inherit;cursor:pointer;transition:.15s}
+    .btn-secondary:hover{border-color:var(--teal);color:var(--teal)}
+    .ann-role-note{font-size:12px;color:#64748b}
+    .ann-role-note[hidden]{display:none}
+
+    .ann-cat-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .cat-pill{border:1px solid var(--line);background:#f8fafb;color:#425966;border-radius:18px;padding:5px 12px;font:700 12.5px inherit;cursor:pointer;transition:.12s}
+    .cat-pill:hover{border-color:var(--teal);color:var(--teal)}
+    .cat-pill.active{background:var(--teal);border-color:var(--teal);color:#fff}
+    .ann-search-hint{font-size:12px;color:#73838d}
+
+    .ann-list{display:grid;gap:14px}
+    .ann-card{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);padding:18px 20px;transition:border-color .15s}
+    .ann-card.pinned{border-color:#93c5fd;border-left:5px solid #2563eb;background:linear-gradient(180deg,#f8fbff 0%,#fff 46px)}
+    .ann-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    .ann-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .ann-pin-badge{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:12px;background:#dbeafe;color:#1d4ed8}
+    .ann-cat-badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:12px;background:#dff3ef;color:#087f78}
+    .ann-cat-badge[data-cat="工安宣導"]{background:#fee2e2;color:#b91c1c}
+    .ann-cat-badge[data-cat="排班異動"]{background:#fef3c7;color:#92400e}
+    .ann-cat-badge[data-cat="業務通知"]{background:#e0f2fe;color:#0369a1}
+    .ann-cat-badge[data-cat="其他"]{background:#f1f5f9;color:#475569}
+    .ann-date-badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:12px;background:#f4f8f9;color:#425966;border:1px solid #e2eaee}
+    .ann-tag-chip{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#f8fafc;color:#475569;border:1px solid #cbd5e1}
+
+    .ann-card-ops{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .ann-op-btn{border:1px solid var(--line);background:#fff;color:#425966;border-radius:8px;padding:4px 9px;font:700 12px inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:.12s}
+    .ann-op-btn:hover{border-color:var(--teal);color:var(--teal);background:#f4fbfa}
+    .ann-op-btn.danger:hover{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
+    .ann-op-btn.pin-active{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff}
+
+    .ann-title{margin:0 0 8px;font-size:18px;line-height:1.4;color:var(--navy);word-break:break-word}
+    .ann-content{margin:0;font-size:14.5px;line-height:1.72;color:#273b49;white-space:pre-wrap;word-break:break-word}
+    .ann-content.collapsed{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+    .ann-mark{background:#fef08a;color:#713f12;padding:0 2px;border-radius:3px;font-weight:700}
+
+    .ann-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed #e2eaee;font-size:12px;color:#73838d}
+    .ann-expand-btn{border:0;background:none;color:var(--teal);font:700 12.5px inherit;cursor:pointer;padding:2px 0}
+    .ann-expand-btn:hover{text-decoration:underline}
+
+    .ann-empty{background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:44px 20px;text-align:center;color:var(--muted)}
+    .ann-empty strong{display:block;font-size:16px;color:var(--navy);margin-bottom:6px}
+    .ann-status-bar{font-size:12.5px;color:#0f766e;font-weight:700;min-height:18px}
+    .ann-status-bar.error{color:#b91c1c}
+
+    .placeholder-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:44px 26px;text-align:center}
+    .placeholder-icon{width:56px;height:56px;border-radius:16px;background:var(--teal2);color:var(--teal);display:grid;place-items:center;font-size:28px;margin:0 auto 14px}
+    .placeholder-badge{display:inline-block;font-size:12px;font-weight:800;padding:4px 12px;border-radius:16px;background:#fef3c7;color:#92400e;margin-bottom:10px}
+    .placeholder-card h2{margin:0 0 8px;font-size:20px;color:var(--navy)}
+    .placeholder-card p{margin:0 auto;max-width:520px;font-size:14px;line-height:1.65;color:var(--muted)}
+
+    /* Admin Create/Edit Modal (scoped class names to avoid colliding with shared modal) */
+    .ann-modal-backdrop{position:fixed;inset:0;background:rgba(18,40,56,0.58);backdrop-filter:blur(3px);z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px}
+    .ann-modal-backdrop[hidden]{display:none!important}
+    .ann-modal-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 48px rgba(0,0,0,0.26);width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+    .ann-modal-head{padding:15px 20px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between}
+    .ann-modal-head h3{margin:0;font-size:16px;font-weight:800}
+    .ann-modal-close{background:none;border:0;color:#c6d8df;font-size:22px;cursor:pointer;line-height:1;padding:0 4px}
+    .ann-modal-close:hover{color:#fff}
+    .ann-modal-body{padding:18px 20px;overflow-y:auto;display:grid;gap:13px}
+    .ann-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .ann-field{display:grid;gap:6px}
+    .ann-field label{font-size:12.5px;font-weight:800;color:#425966}
+    .ann-field input,.ann-field select,.ann-field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:14.5px inherit;color:var(--ink);background:#fff}
+    .ann-field textarea{resize:vertical;min-height:170px;line-height:1.65}
+    .ann-field input:focus,.ann-field select:focus,.ann-field textarea:focus{outline:2px solid #087f7828;border-color:var(--teal)}
+    .ann-pin-check{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--navy);cursor:pointer;user-select:none}
+    .ann-pin-check input{width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+    .ann-modal-foot{padding:13px 20px;border-top:1px solid var(--line);background:#f8fbfc;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .ann-modal-btns{display:flex;gap:8px;margin-left:auto}
+
+    @media(max-width:640px){
+      header{padding:14px 16px;flex-direction:column;align-items:flex-start}
+      main{padding:0 12px 44px;margin-top:16px}
+      .card{padding:15px}
+      .ann-card{padding:15px}
+      .ann-form-grid{grid-template-columns:1fr}
+      .ann-search-box input,.ann-field input,.ann-field select,.ann-field textarea{font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="bm-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0b2136"/><stop offset="55%" stop-color="#17364c"/><stop offset="100%" stop-color="#0c323b"/></linearGradient><linearGradient id="bm-rim" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#59c5b2"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient><linearGradient id="bm-head" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#47667d"/><stop offset="35%" stop-color="#223e54"/><stop offset="100%" stop-color="#132534"/></linearGradient><linearGradient id="bm-gold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient><linearGradient id="bm-grip" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#5c3317"/><stop offset="50%" stop-color="#8b4e24"/><stop offset="100%" stop-color="#462510"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bm-bg)" stroke="url(#bm-rim)" stroke-width="2.4"/><path d="M12 18 L18 22 L14 26" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 10 L40 16 L46 18 L41 25" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 38 L16 36 L14 43 L20 42" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 34 L54 32 L51 39" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(1 1) rotate(-35 32 33)"><rect x="29" y="29" width="6" height="19" rx="1.5" fill="url(#bm-grip)" stroke="#1e293b" stroke-width="1"/><path d="M29 33 L35 35 M29 38 L35 40 M29 43 L35 45" stroke="#d97706" stroke-width="1.2" stroke-linecap="round"/><rect x="28" y="47.5" width="8" height="4" rx="1" fill="#cbd5e1" stroke="#334155" stroke-width="0.8"/><polygon points="29.5,51.5 34.5,51.5 33.2,56.2 30.8,56.2" fill="url(#bm-gold)"/><rect x="31.3" y="56" width="1.4" height="3.2" rx="0.6" fill="#e2e8f0"/><rect x="27" y="9.5" width="10" height="4" rx="1.6" fill="url(#bm-gold)" stroke="#132534" stroke-width="0.9"/><polygon points="15,15.5 18.5,13 45.5,13 49,15.5 49,27.5 45.5,30 18.5,30 15,27.5" fill="url(#bm-head)" stroke="#fde047" stroke-width="1.4" stroke-linejoin="round"/><path d="M16.5 17.5 L18.5 17.5 L18.5 25.5 L16.5 25.5" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-linecap="round"/><path d="M47.5 17.5 L45.5 17.5 L45.5 25.5 L47.5 25.5" fill="none" stroke="#5eead4" stroke-width="1.2" stroke-linecap="round"/><rect x="21" y="15.5" width="22" height="12" rx="2" fill="#0d2235" stroke="#5eead4" stroke-width="1.1"/><path d="M22.5 18.5 H25 M22.5 24.5 H25 M39 18.5 H41.5 M39 24.5 H41.5" stroke="#38bdf8" stroke-width="1" stroke-linecap="round"/><circle cx="32" cy="21.5" r="4.8" fill="none" stroke="url(#bm-gold)" stroke-width="1.4"/><polygon points="32.7,17.8 29.6,21.9 31.8,21.9 31.1,25.2 34.4,21 32.1,21" fill="#fde047"/></g></svg></div>
+      <div><strong>台電檢驗員</strong><span>TAIPOWER INSPECTOR</span></div>
+    </div>
+    <nav class="module-nav" aria-label="系統功能">
+      <a href="attendance.html">每月出勤</a>
+      <a href="daily.html">每日工作</a>
+      <a href="upload.html">上傳工作</a>
+      <a href="index.html">派工任務</a>
+      <a href="coordinates.html">座標安排</a>
+      <a class="current" href="tools.html" aria-current="page">常用功能</a>
+      <span class="muted">報表列印</span>
+      <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
+      <span class="app-ver-badge">V3.7</span>
+    </nav>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <div class="eyebrow">TOOLS · COMMON UTILITIES</div>
+        <h1>常用功能</h1>
+        <p>公告事項與開會紀錄快速搜尋、契約查詢與資料下載。</p>
+      </div>
+    </div>
+
+    <div class="tools-tabs" id="tools-tabs" role="tablist" aria-label="常用功能分類">
+      <button type="button" class="tools-tab active" data-tab="announcements" role="tab" aria-selected="true" aria-controls="panel-announcements">📢 公告事項</button>
+      <button type="button" class="tools-tab" data-tab="contracts" role="tab" aria-selected="false" aria-controls="panel-contracts">📑 契約查詢 <span class="tab-badge">預留</span></button>
+      <button type="button" class="tools-tab" data-tab="downloads" role="tab" aria-selected="false" aria-controls="panel-downloads">📁 資料下載 <span class="tab-badge">預留</span></button>
+    </div>
+
+    <section id="panel-announcements" role="tabpanel" aria-label="公告事項">
+      <div class="card ann-toolbar">
+        <div class="ann-toolbar-top">
+          <div class="ann-search-box">
+            <span class="ann-search-icon" aria-hidden="true">🔍</span>
+            <input id="ann-search" type="search" autocomplete="off" placeholder="搜尋標題、開會紀錄內容、關鍵字標籤或日期（如 115/12/09、停電、配電中心）…">
+            <button type="button" class="ann-search-clear" id="ann-search-clear" title="清除搜尋" hidden>×</button>
+          </div>
+          <div class="ann-toolbar-actions">
+            <span class="ann-count-pill" id="ann-count-badge">載入中…</span>
+            <button type="button" class="btn-primary" id="ann-add-btn" hidden>＋ 新增公告</button>
+          </div>
+        </div>
+        <div class="ann-cat-row" id="ann-cat-filter">
+          <button type="button" class="cat-pill active" data-cat="全部">全部</button>
+          <button type="button" class="cat-pill" data-cat="開會紀錄">開會紀錄</button>
+          <button type="button" class="cat-pill" data-cat="業務通知">業務通知</button>
+          <button type="button" class="cat-pill" data-cat="工安宣導">工安宣導</button>
+          <button type="button" class="cat-pill" data-cat="排班異動">排班異動</button>
+          <button type="button" class="cat-pill" data-cat="其他">其他</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span class="ann-search-hint">支援多關鍵字空格搜尋（例如：<code>115/12 變壓器</code> 會同時比對標題、內容、標籤與民國／西元日期）。</span>
+          <span class="ann-role-note" id="ann-role-note"></span>
+        </div>
+        <div class="ann-status-bar" id="ann-status-bar" aria-live="polite"></div>
+      </div>
+
+      <div class="ann-list" id="ann-list"></div>
+    </section>
+
+    <section id="panel-contracts" role="tabpanel" aria-label="契約查詢" hidden>
+      <div class="placeholder-card">
+        <div class="placeholder-icon" aria-hidden="true">📑</div>
+        <span class="placeholder-badge">功能預留中</span>
+        <h2>契約查詢</h2>
+        <p>此區預計用於快速查詢各承攬契約名稱、工區範圍、承辦聯絡窗口及履約重點事項。待確認需求欄位後即可上線啟用。</p>
+      </div>
+    </section>
+
+    <section id="panel-downloads" role="tabpanel" aria-label="資料下載" hidden>
+      <div class="placeholder-card">
+        <div class="placeholder-icon" aria-hidden="true">📁</div>
+        <span class="placeholder-badge">功能預留中</span>
+        <h2>資料下載</h2>
+        <p>此區預計集中提供常用作業表單、自主檢查表、相關規範文件及 Excel 範本一鍵下載。待整理檔案清單後即可啟用。</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="ann-modal-backdrop" id="ann-modal" role="dialog" aria-modal="true" aria-labelledby="ann-modal-title" hidden>
+    <div class="ann-modal-card">
+      <div class="ann-modal-head">
+        <h3 id="ann-modal-title">新增公告</h3>
+        <button type="button" class="ann-modal-close" id="ann-modal-close" aria-label="關閉">×</button>
+      </div>
+      <form id="ann-form">
+        <div class="ann-modal-body">
+          <input type="hidden" id="ann-edit-id" value="">
+          <div class="ann-field">
+            <label for="ann-input-title">公告標題 *</label>
+            <input id="ann-input-title" type="text" required maxlength="120" placeholder="例如：115年12月業務例會紀錄">
+          </div>
+          <div class="ann-form-grid">
+            <div class="ann-field">
+              <label for="ann-input-category">分類</label>
+              <select id="ann-input-category">
+                <option value="開會紀錄">開會紀錄</option>
+                <option value="業務通知">業務通知</option>
+                <option value="工安宣導">工安宣導</option>
+                <option value="排班異動">排班異動</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="ann-field">
+              <label for="ann-input-date">會議／公告日期</label>
+              <input id="ann-input-date" type="date">
+            </div>
+          </div>
+          <div class="ann-field">
+            <label for="ann-input-tags">關鍵字標籤（選填，可用逗號或空白分隔）</label>
+            <input id="ann-input-tags" type="text" maxlength="120" placeholder="例如：配電中心, 變壓器, 工安查核">
+          </div>
+          <div class="ann-field">
+            <label for="ann-input-content">公告／開會紀錄內容 *</label>
+            <textarea id="ann-input-content" required placeholder="請輸入開會討論事項、決議內容、負責人員與執行期限…"></textarea>
+          </div>
+          <label class="ann-pin-check">
+            <input type="checkbox" id="ann-input-pinned">
+            <span>📌 置頂顯示於公告列表最上方</span>
+          </label>
+        </div>
+        <div class="ann-modal-foot">
+          <span class="ann-status-bar error" id="ann-modal-status"></span>
+          <div class="ann-modal-btns">
+            <button type="button" class="btn-secondary" id="ann-modal-cancel">取消</button>
+            <button type="submit" class="btn-primary" id="ann-modal-save">儲存發布</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="version.js"></script>
+  <script>
+    const TOOLS_CATEGORIES = ["全部", "開會紀錄", "業務通知", "工安宣導", "排班異動", "其他"];
+    const toolsState = {
+      activeTab: "announcements",
+      category: "全部",
+      query: "",
+      announcements: [],
+      expandedIds: new Set(),
+      loading: false
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function taipeiTodayIso() {
+      try {
+        return new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Taipei",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(new Date());
+      } catch (_) {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+    }
+
+    function formatRocVariants(isoDate) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || "").trim());
+      if (!m) return { label: "", tokens: [] };
+      const y = Number(m[1]);
+      const mon = Number(m[2]);
+      const day = Number(m[3]);
+      const roc = y - 1911;
+      const m2 = m[2];
+      const d2 = m[3];
+      return {
+        label: roc > 0 ? `${roc}/${m2}/${d2}` : "",
+        tokens: roc > 0 ? [
+          `${roc}/${m2}/${d2}`,
+          `${roc}/${mon}/${day}`,
+          `${roc}-${m2}-${d2}`,
+          `${roc}-${mon}-${day}`,
+          `${roc}年${mon}月${day}日`,
+          `${roc}年${m2}月${d2}日`,
+          `${roc}.${m2}.${d2}`,
+          `${y}/${m2}/${d2}`,
+          `${y}/${mon}/${day}`
+        ] : [`${y}/${m2}/${d2}`, `${y}/${mon}/${day}`]
+      };
+    }
+
+    function parseSearchTokens(rawQuery) {
+      const parts = String(rawQuery || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      return [...new Set(parts)];
+    }
+
+    function buildSearchableText(ann) {
+      const roc = formatRocVariants(ann?.meetingDate);
+      return [
+        ann?.title || "",
+        ann?.category || "",
+        ann?.tags || "",
+        ann?.content || "",
+        ann?.createdByName || "",
+        ann?.meetingDate || "",
+        ...roc.tokens
+      ].join(" ").toLowerCase();
+    }
+
+    function filterAnnouncements(list, category, rawQuery) {
+      const tokens = parseSearchTokens(rawQuery);
+      return (Array.isArray(list) ? list : []).filter(ann => {
+        if (category && category !== "全部" && String(ann?.category || "") !== category) {
+          return false;
+        }
+        if (!tokens.length) return true;
+        const hay = buildSearchableText(ann);
+        return tokens.every(tok => hay.includes(tok));
+      });
+    }
+
+    function renderHighlightedHtml(rawText, tokens) {
+      const text = String(rawText ?? "");
+      if (!tokens || !tokens.length) return escapeHtml(text);
+      const escapedPatterns = tokens
+        .filter(Boolean)
+        .sort((a, b) => b.length - a.length)
+        .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      if (!escapedPatterns.length) return escapeHtml(text);
+      const re = new RegExp(`(${escapedPatterns.join("|")})`, "gi");
+      return text.split(re).map((part, idx) => {
+        if (!part) return "";
+        return idx % 2 === 1 ? `<mark class="ann-mark">${escapeHtml(part)}</mark>` : escapeHtml(part);
+      }).join("");
+    }
+
+    function formatDisplayTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      try {
+        return new Intl.DateTimeFormat("zh-TW", {
+          timeZone: "Asia/Taipei",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).format(d);
+      } catch (_) {
+        return d.toLocaleString();
+      }
+    }
+
+    function isLongAnnouncement(content) {
+      const text = String(content || "");
+      return text.length > 180 || text.split("\n").length > 4;
+    }
+
+    function splitTags(rawTags) {
+      return String(rawTags || "")
+        .split(/[\s,，、;；]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function setToolsStatus(msg, isError = false) {
+      const el = $("ann-status-bar");
+      if (!el) return;
+      el.textContent = msg || "";
+      el.classList.toggle("error", Boolean(isError));
+    }
+
+    function switchToolsTab(tabName) {
+      const valid = ["announcements", "contracts", "downloads"].includes(tabName) ? tabName : "announcements";
+      toolsState.activeTab = valid;
+      document.querySelectorAll("#tools-tabs .tools-tab").forEach(btn => {
+        const isCurrent = btn.dataset.tab === valid;
+        btn.classList.toggle("active", isCurrent);
+        btn.setAttribute("aria-selected", isCurrent ? "true" : "false");
+      });
+      ["announcements", "contracts", "downloads"].forEach(name => {
+        const panel = $(`panel-${name}`);
+        if (panel) panel.hidden = name !== valid;
+      });
+    }
+
+    function updateRoleUI() {
+      const cloud = window.AppCloud;
+      const loggedIn = Boolean(cloud?.isLoggedIn?.());
+      const approved = Boolean(cloud?.isApproved?.());
+      const admin = Boolean(cloud?.isAdmin?.());
+      const assistant = Boolean(cloud?.isAssistant?.());
+      const addBtn = $("ann-add-btn");
+      const roleNote = $("ann-role-note");
+      const tabsEl = $("tools-tabs");
+      const toolbarEl = document.querySelector(".ann-toolbar");
+      if (tabsEl) tabsEl.hidden = assistant;
+      if (toolbarEl) toolbarEl.hidden = assistant;
+      if (assistant) {
+        ["contracts", "downloads"].forEach(name => {
+          const panel = $(`panel-${name}`);
+          if (panel) panel.hidden = true;
+        });
+        const annPanel = $("panel-announcements");
+        if (annPanel) annPanel.hidden = false;
+      }
+      if (addBtn) addBtn.hidden = !(loggedIn && approved && admin && !assistant);
+      if (roleNote) {
+        if (assistant) {
+          roleNote.hidden = false;
+          roleNote.textContent = "此頁面僅限檢驗員與管理員使用。";
+        } else if (!loggedIn) {
+          roleNote.hidden = false;
+          roleNote.textContent = "請先點擊右上方「歷史查詢」登入團隊帳號後檢視雲端公告。";
+        } else if (!approved) {
+          roleNote.hidden = false;
+          roleNote.textContent = "帳號審核通過後即可檢視團隊公告事項。";
+        } else if (admin) {
+          roleNote.hidden = false;
+          roleNote.textContent = "管理員權限：可新增、編輯、置頂與刪除公告；檢驗員以上皆可檢視與搜尋。";
+        } else {
+          roleNote.hidden = false;
+          roleNote.textContent = "檢驗員權限：可依分類與關鍵字搜尋歷史公告及開會紀錄。";
+        }
+      }
+    }
+
+    function renderAnnouncementsList() {
+      const listEl = $("ann-list");
+      const countEl = $("ann-count-badge");
+      if (!listEl) return;
+
+      const cloud = window.AppCloud;
+      const loggedIn = Boolean(cloud?.isLoggedIn?.());
+      const approved = Boolean(cloud?.isApproved?.());
+      const admin = Boolean(cloud?.isAdmin?.());
+      const assistant = Boolean(cloud?.isAssistant?.());
+      const tokens = parseSearchTokens(toolsState.query);
+
+      if (assistant) {
+        if (countEl) countEl.textContent = "權限不符";
+        listEl.innerHTML = `<div class="ann-empty"><strong>此頁面僅限檢驗員與管理員使用</strong><span>助理帳號僅可使用「每月出勤」、「每日工作」與「上傳工作」。</span></div>`;
+        return;
+      }
+
+      if (cloud && (!loggedIn || !approved) && !toolsState.announcements.length) {
+        if (countEl) countEl.textContent = loggedIn ? "等待審核" : "尚未登入";
+        listEl.innerHTML = `<div class="ann-empty"><strong>${loggedIn ? "帳號尚未完成開通審核" : "請先登入團隊帳號"}</strong><span>${loggedIn ? "開通後即可即時查詢所有團隊公告與開會紀錄。" : "請點擊右上角「歷史查詢」按鈕登入帳號後讀取雲端公告。"}</span></div>`;
+        return;
+      }
+
+      const filtered = filterAnnouncements(toolsState.announcements, toolsState.category, toolsState.query);
+      if (countEl) {
+        countEl.textContent = toolsState.loading
+          ? "載入中…"
+          : (filtered.length === toolsState.announcements.length
+            ? `共 ${filtered.length} 則公告`
+            : `符合 ${filtered.length} / ${toolsState.announcements.length} 則`);
+      }
+
+      if (!filtered.length) {
+        const hasFilter = tokens.length > 0 || toolsState.category !== "全部";
+        listEl.innerHTML = `<div class="ann-empty"><strong>${hasFilter ? "找不到符合條件的公告" : "目前尚無公告事項"}</strong><span>${hasFilter ? "請嘗試調整關鍵字或切換回「全部」分類。" : (admin ? "可點擊右上方「＋ 新增公告」建立第一筆公告或開會紀錄。" : "待管理員發布公告後將顯示於此處。")}</span></div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(ann => {
+        const roc = formatRocVariants(ann.meetingDate);
+        const dateLabel = ann.meetingDate
+          ? (roc.label ? `${ann.meetingDate} (${roc.label})` : ann.meetingDate)
+          : "";
+        const longText = isLongAnnouncement(ann.content);
+        const expanded = tokens.length > 0 || toolsState.expandedIds.has(ann.id);
+        const tagsHtml = splitTags(ann.tags)
+          .map(t => `<span class="ann-tag-chip">#${renderHighlightedHtml(t, tokens)}</span>`)
+          .join("");
+        const timeStr = formatDisplayTime(ann.createdAt);
+        const editedLater = ann.updatedAt && ann.createdAt && ann.updatedAt !== ann.createdAt;
+
+        return `
+          <article class="ann-card${ann.pinned ? " pinned" : ""}" data-ann-id="${escapeHtml(ann.id)}">
+            <div class="ann-card-head">
+              <div class="ann-badges">
+                ${ann.pinned ? '<span class="ann-pin-badge">📌 置頂</span>' : ""}
+                <span class="ann-cat-badge" data-cat="${escapeHtml(ann.category)}">${escapeHtml(ann.category || "開會紀錄")}</span>
+                ${dateLabel ? `<span class="ann-date-badge">📅 ${renderHighlightedHtml(dateLabel, tokens)}</span>` : ""}
+                ${tagsHtml}
+              </div>
+              <div class="ann-card-ops">
+                <button type="button" class="ann-op-btn" data-act="copy" title="複製公告全文">📋 複製</button>
+                ${admin ? `
+                  <button type="button" class="ann-op-btn${ann.pinned ? " pin-active" : ""}" data-act="toggle-pin">${ann.pinned ? "取消置頂" : "📌 置頂"}</button>
+                  <button type="button" class="ann-op-btn" data-act="edit">✎ 編輯</button>
+                  <button type="button" class="ann-op-btn danger" data-act="delete">🗑 刪除</button>
+                ` : ""}
+              </div>
+            </div>
+            <h3 class="ann-title">${renderHighlightedHtml(ann.title, tokens)}</h3>
+            <div class="ann-content${longText && !expanded ? " collapsed" : ""}">${renderHighlightedHtml(ann.content, tokens)}</div>
+            <div class="ann-card-foot">
+              <span>發布者：${escapeHtml(ann.createdByName || "管理員")}${timeStr ? ` · 建立於 ${escapeHtml(timeStr)}` : ""}${editedLater ? ` · 更新於 ${escapeHtml(formatDisplayTime(ann.updatedAt))}` : ""}</span>
+              ${longText && !tokens.length ? `<button type="button" class="ann-expand-btn" data-act="toggle-expand">${expanded ? "▲ 收合內容" : "▼ 展開全文"}</button>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadAnnouncementsFromCloud() {
+      if (window.AppCloud?.isAssistant?.()) {
+        toolsState.loading = false;
+        toolsState.announcements = [];
+        updateRoleUI();
+        renderAnnouncementsList();
+        return;
+      }
+      if (!window.AppCloud?.fetchAnnouncements) return;
+      toolsState.loading = true;
+      renderAnnouncementsList();
+      const { data, error } = await window.AppCloud.fetchAnnouncements();
+      toolsState.loading = false;
+      toolsState.announcements = Array.isArray(data) ? data : [];
+      if (error) {
+        setToolsStatus(`讀取雲端公告失敗：${error.message || "請稍後重試"}（已顯示本機快取）`, true);
+      } else {
+        setToolsStatus("");
+      }
+      updateRoleUI();
+      renderAnnouncementsList();
+    }
+
+    function openAnnouncementModal(existing = null) {
+      if (!window.AppCloud?.isAdmin?.()) {
+        setToolsStatus("僅限管理員可新增或編輯公告。", true);
+        return;
+      }
+      const isEdit = Boolean(existing?.id);
+      $("ann-modal-title").textContent = isEdit ? "編輯公告" : "新增公告";
+      $("ann-edit-id").value = isEdit ? existing.id : "";
+      $("ann-input-title").value = existing?.title || "";
+      $("ann-input-category").value = existing?.category || "開會紀錄";
+      $("ann-input-date").value = existing?.meetingDate || (isEdit ? "" : taipeiTodayIso());
+      $("ann-input-tags").value = existing?.tags || "";
+      $("ann-input-content").value = existing?.content || "";
+      $("ann-input-pinned").checked = Boolean(existing?.pinned);
+      $("ann-modal-status").textContent = "";
+      $("ann-modal-save").disabled = false;
+      $("ann-modal").hidden = false;
+      setTimeout(() => $("ann-input-title")?.focus(), 20);
+    }
+
+    function closeAnnouncementModal() {
+      $("ann-modal").hidden = true;
+      $("ann-modal-status").textContent = "";
+    }
+
+    async function handleAnnouncementSubmit(event) {
+      event.preventDefault();
+      if (!window.AppCloud?.upsertAnnouncement) return;
+      const saveBtn = $("ann-modal-save");
+      const statusEl = $("ann-modal-status");
+      saveBtn.disabled = true;
+      statusEl.textContent = "";
+      const payload = {
+        id: $("ann-edit-id").value.trim(),
+        title: $("ann-input-title").value.trim(),
+        category: $("ann-input-category").value,
+        meetingDate: $("ann-input-date").value.trim(),
+        tags: $("ann-input-tags").value.trim(),
+        content: $("ann-input-content").value.trim(),
+        pinned: $("ann-input-pinned").checked
+      };
+      const res = await window.AppCloud.upsertAnnouncement(payload);
+      saveBtn.disabled = false;
+      if (res?.error) {
+        statusEl.textContent = res.error.message || "儲存失敗，請確認權限或連線狀態。";
+        return;
+      }
+      if (Array.isArray(res?.list)) {
+        toolsState.announcements = res.list;
+      }
+      closeAnnouncementModal();
+      setToolsStatus(payload.id ? "公告已更新。" : "已發布新公告。");
+      renderAnnouncementsList();
+    }
+
+    async function handleCardAction(event) {
+      const btn = event.target?.closest?.("[data-act]");
+      if (!btn) return;
+      const card = btn.closest("[data-ann-id]");
+      const annId = card?.dataset?.annId;
+      if (!annId) return;
+      const ann = toolsState.announcements.find(a => a.id === annId);
+      if (!ann) return;
+
+      const act = btn.dataset.act;
+      if (act === "toggle-expand") {
+        if (toolsState.expandedIds.has(annId)) {
+          toolsState.expandedIds.delete(annId);
+        } else {
+          toolsState.expandedIds.add(annId);
+        }
+        renderAnnouncementsList();
+        return;
+      }
+      if (act === "copy") {
+        const header = `[${ann.category || "公告"}] ${ann.title}${ann.meetingDate ? ` (${ann.meetingDate})` : ""}`;
+        const copyText = `${header}\n${ann.content || ""}`;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(copyText);
+          }
+          setToolsStatus(`已複製「${ann.title}」內容。`);
+        } catch (_) {
+          setToolsStatus("瀏覽器未授權自動複製，請手動選取內容。", true);
+        }
+        return;
+      }
+      if (!window.AppCloud?.isAdmin?.()) {
+        setToolsStatus("僅限管理員可修改或刪除公告。", true);
+        return;
+      }
+      if (act === "edit") {
+        openAnnouncementModal(ann);
+        return;
+      }
+      if (act === "toggle-pin") {
+        const res = await window.AppCloud.upsertAnnouncement({
+          ...ann,
+          pinned: !ann.pinned
+        });
+        if (res?.error) {
+          setToolsStatus(res.error.message || "更新置頂狀態失敗。", true);
+          return;
+        }
+        if (Array.isArray(res?.list)) toolsState.announcements = res.list;
+        setToolsStatus(!ann.pinned ? "已置頂公告。" : "已取消置頂。");
+        renderAnnouncementsList();
+        return;
+      }
+      if (act === "delete") {
+        const ok = typeof window.confirm === "function"
+          ? window.confirm(`確定要刪除公告「${ann.title}」嗎？刪除後無法復原。`)
+          : true;
+        if (!ok) return;
+        const res = await window.AppCloud.deleteAnnouncement(annId);
+        if (res?.error) {
+          setToolsStatus(res.error.message || "刪除失敗。", true);
+          return;
+        }
+        if (Array.isArray(res?.list)) toolsState.announcements = res.list;
+        toolsState.expandedIds.delete(annId);
+        setToolsStatus(`已刪除公告「${ann.title}」。`);
+        renderAnnouncementsList();
+      }
+    }
+
+    function wireToolsEvents() {
+      $("tools-tabs")?.addEventListener("click", e => {
+        const tabBtn = e.target?.closest?.(".tools-tab");
+        if (tabBtn?.dataset?.tab) switchToolsTab(tabBtn.dataset.tab);
+      });
+
+      $("ann-cat-filter")?.addEventListener("click", e => {
+        const catBtn = e.target?.closest?.(".cat-pill");
+        if (!catBtn?.dataset?.cat) return;
+        toolsState.category = catBtn.dataset.cat;
+        document.querySelectorAll("#ann-cat-filter .cat-pill").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.cat === toolsState.category);
+        });
+        renderAnnouncementsList();
+      });
+
+      $("ann-search")?.addEventListener("input", e => {
+        toolsState.query = e.target.value || "";
+        const clearBtn = $("ann-search-clear");
+        if (clearBtn) clearBtn.hidden = !toolsState.query;
+        renderAnnouncementsList();
+      });
+
+      $("ann-search-clear")?.addEventListener("click", () => {
+        toolsState.query = "";
+        if ($("ann-search")) {
+          $("ann-search").value = "";
+          $("ann-search").focus();
+        }
+        $("ann-search-clear").hidden = true;
+        renderAnnouncementsList();
+      });
+
+      $("ann-add-btn")?.addEventListener("click", () => openAnnouncementModal(null));
+      $("ann-modal-close")?.addEventListener("click", closeAnnouncementModal);
+      $("ann-modal-cancel")?.addEventListener("click", closeAnnouncementModal);
+      $("ann-modal")?.addEventListener("click", e => {
+        if (e.target === $("ann-modal")) closeAnnouncementModal();
+      });
+      $("ann-form")?.addEventListener("submit", handleAnnouncementSubmit);
+      $("ann-list")?.addEventListener("click", handleCardAction);
+    }
+
+    async function initToolsPage() {
+      wireToolsEvents();
+      updateRoleUI();
+      renderAnnouncementsList();
+
+      if (window.AppCloud?.initReady) {
+        try { await window.AppCloud.initReady; } catch (_) {}
+      }
+      await loadAnnouncementsFromCloud();
+
+      window.AppCloud?.onChange?.(snap => {
+        updateRoleUI();
+        if (snap?.reason === "auth" || snap?.reason === "profile_loaded") {
+          loadAnnouncementsFromCloud();
+        } else if (snap?.reason === "announcements_updated") {
+          renderAnnouncementsList();
+        }
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initToolsPage);
+    } else {
+      initToolsPage();
+    }
+  </script>
+</body>
+</html>
