@@ -112,6 +112,10 @@
     .acc-fill-btn{border:1px solid #c4b5fd;background:#fff;color:#6b21a8;border-radius:6px;padding:2px 7px;font:700 11px inherit;cursor:pointer}
     .acc-fill-btn:hover{background:#7c3aed;border-color:#7c3aed;color:#fff}
     .transferred-tag{display:inline-block;margin-left:3px;padding:1px 5px;border-radius:4px;background:#f3f4f6;color:#6b7280;font-size:11px;font-weight:600}
+    .support-tag{display:inline-block;margin-left:3px;padding:1px 5px;border-radius:4px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700}
+    .support-list{display:grid;gap:7px;max-height:260px;overflow-y:auto}
+    .support-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;background:#f8fbfc;border:1px solid var(--line);border-radius:9px}
+    .support-row strong{font-size:13.5px;color:var(--navy)}
     .work-desc-cell{cursor:pointer;transition:color .12s,background-color .12s}
     .work-desc-cell:hover{color:var(--teal);text-decoration:underline dotted #087f78;text-underline-offset:3px}
     .work-desc-cell.is-pinned-cell{background:#e6f7f4!important;color:var(--teal);font-weight:700}
@@ -245,7 +249,7 @@
       <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7</span>
+      <span class="app-ver-badge">V3.7.1</span>
     </nav>
   </header>
 
@@ -282,6 +286,7 @@
       <div class="actions-group">
         <span class="cloud-save-status" id="daily-cloud-status"></span>
         <button class="btn" id="open-precreate-btn" type="button" hidden>＋ 預先建立工作</button>
+        <button class="btn" id="open-support-btn" type="button" hidden>👥 彈性人力</button>
         <button class="btn primary" id="cloud-save-daily" type="button">☁ 儲存變更到雲端</button>
         <a class="btn" id="goto-edit-dispatch" href="index.html">✎ 回派工任務調整</a>
         <button class="btn" id="toolbar-history-btn" type="button">☁ 歷史查詢</button>
@@ -441,6 +446,24 @@
           <button type="button" class="btn" id="prealign-standalone-btn">保留為獨立案件</button>
           <button type="button" class="btn" id="prealign-cancel-btn">稍後再決定</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="support-modal" class="prework-overlay" hidden>
+    <div class="prework-dialog" role="dialog" aria-modal="true" aria-labelledby="support-modal-title" style="max-width:440px">
+      <div class="prework-head">
+        <h3 id="support-modal-title">👥 彈性支援人力名單</h3>
+        <button type="button" class="prework-close" id="support-close-btn" aria-label="關閉">×</button>
+      </div>
+      <div class="prework-body">
+        <div style="font-size:12px;color:#526673;background:#f0faf8;border:1px solid #c8e7e3;padding:9px 11px;border-radius:8px;line-height:1.5">此名單<strong>僅供「每日工作」指派與「工作匯出」使用</strong>，不會加入「每月出勤」與「自動派工」。</div>
+        <div id="support-list" class="support-list"></div>
+        <form id="support-add-form" style="display:flex;gap:8px;align-items:center">
+          <input id="support-new-name" type="text" maxlength="20" placeholder="輸入新增彈性人員姓名" required style="flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px">
+          <button type="submit" class="btn primary" id="support-add-btn">＋ 新增</button>
+        </form>
+        <div id="support-modal-msg" style="font-size:12px;color:#b42318;min-height:16px"></div>
       </div>
     </div>
   </div>
@@ -623,6 +646,7 @@
       $("cloud-save-daily").hidden = isAssistant;
       $("accept-form").hidden = isAssistant;
       if ($("open-precreate-btn")) $("open-precreate-btn").hidden = !isAdmin;
+      if ($("open-support-btn")) $("open-support-btn").hidden = !isAdmin;
       if ($("banner-precreate-btn")) $("banner-precreate-btn").hidden = !isAdmin;
 
       // 讀取派工快照與人員出勤
@@ -653,9 +677,16 @@
         }
       }
 
-      // 更新驗收檢驗員下拉選單
-      const staffOpts = roster.length
-        ? roster.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("")
+      // 更新驗收檢驗員下拉選單（含正式同仁與彈性支援）
+      const supportWrap = readSupportStaffWrap();
+      const activeSupport = supportWrap.active || [];
+      const allSupport = [...activeSupport, ...(supportWrap.archived || [])];
+      const formalAccOpts = roster.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");
+      const supportAccOpts = activeSupport.length
+        ? `<optgroup label="彈性支援">${activeSupport.map(s => `<option value="${esc(s.name)}">${esc(s.name)}（彈性）</option>`).join("")}</optgroup>`
+        : "";
+      const staffOpts = (roster.length || activeSupport.length)
+        ? `${formalAccOpts ? `<optgroup label="正式同仁">${formalAccOpts}</optgroup>` : ""}${supportAccOpts}`
         : `<option value="">請先建立名單</option>`;
       $("acc-staff").innerHTML = staffOpts;
 
@@ -763,26 +794,41 @@
           let inspectorHtml = `<td></td>`;
           if (!r.empty) {
             const activeStaff = r.staffId ? roster.find(s => s.id === r.staffId) : null;
-            const archivedStaff = (!activeStaff && r.staffId) ? (archivedById.get(r.staffId) || null) : null;
-            const transferredName = !activeStaff
+            const activeSupStaff = (!activeStaff && r.staffId) ? activeSupport.find(s => s.id === r.staffId) : null;
+            const archivedSupStaff = (!activeStaff && !activeSupStaff && r.staffId) ? allSupport.find(s => s.id === r.staffId) : null;
+            const isSupport = Boolean(activeSupStaff || archivedSupStaff || (r.staffId && String(r.staffId).startsWith("support-")));
+            const archivedStaff = (!activeStaff && !isSupport && r.staffId) ? (archivedById.get(r.staffId) || null) : null;
+            const supportDisplayName = activeSupStaff?.name || archivedSupStaff?.name || (isSupport ? (r.staffName || "") : "");
+            const transferredName = (!activeStaff && !isSupport)
               ? (archivedStaff ? archivedStaff.name : (r.staffId || r.staffName ? (r.staffName || "") : ""))
               : "";
             if (restricted) {
               if (activeStaff) {
                 inspectorHtml = `<td class="inspector-cell">${esc(activeStaff.name)}</td>`;
+              } else if (supportDisplayName) {
+                inspectorHtml = `<td class="inspector-cell">${esc(supportDisplayName)}<span class="support-tag">（彈性）</span></td>`;
               } else if (transferredName) {
                 inspectorHtml = `<td class="inspector-cell">${esc(transferredName)}<span class="transferred-tag">（調走）</span></td>`;
               } else {
                 inspectorHtml = `<td class="inspector-pending">待指派</td>`;
               }
             } else {
-              const transferredOpt = (!activeStaff && r.staffId && transferredName)
+              const archivedSupOpt = (archivedSupStaff && !activeSupStaff && r.staffId)
+                ? `<option value="${esc(r.staffId)}" selected>${esc(archivedSupStaff.name)}（彈性已停用）</option>`
+                : "";
+              const transferredOpt = (!activeStaff && !isSupport && r.staffId && transferredName)
                 ? `<option value="${esc(r.staffId)}" selected disabled>${esc(transferredName)}（調走）</option>`
                 : "";
+              const formalOpts = roster.map(s => `<option value="${esc(s.id)}"${s.id === r.staffId ? " selected" : ""}>${esc(s.name)}</option>`).join("");
+              const supportOpts = activeSupport.length
+                ? `<optgroup label="彈性支援">${activeSupport.map(s => `<option value="${esc(s.id)}"${s.id === r.staffId ? " selected" : ""}>${esc(s.name)}（彈性）</option>`).join("")}</optgroup>`
+                : "";
               const opts = [
+                archivedSupOpt,
                 transferredOpt,
                 `<option value="">-- 待指派 --</option>`,
-                ...roster.map(s => `<option value="${esc(s.id)}"${s.id === r.staffId ? " selected" : ""}>${esc(s.name)}</option>`)
+                formalOpts ? `<optgroup label="正式同仁">${formalOpts}</optgroup>` : "",
+                supportOpts
               ].filter(Boolean).join("");
               inspectorHtml = `<td><select class="inspector-select${r.staffId ? "" : " is-pending"}" data-work-idx="${r.origIdx}" aria-label="變更 ${esc(r.label)} 檢驗員">${opts}</select></td>`;
             }
@@ -913,6 +959,8 @@
       const archivedRoster = rosterData.archivedRoster || [];
       const activeNameSet = new Set(roster.map(s => s.name));
       const archivedNameSet = new Set(archivedRoster.map(s => s.name));
+      const supportWrap = readSupportStaffWrap();
+      const supportNameSet = new Set([...(supportWrap.active || []), ...(supportWrap.archived || [])].map(s => s.name));
       const dayAttendance = (rosterData.daily || {})[currentDate] || {};
       const coveredNames = new Set(list.map(rec => String(rec.staff || "").trim()).filter(Boolean));
       const syncedRows = [];
@@ -944,8 +992,11 @@
         return;
       }
       const formalHtml = list.map((rec, idx) => {
-        const isTransferred = rec.staff && !activeNameSet.has(rec.staff) && archivedNameSet.has(rec.staff);
-        const staffHtml = esc(rec.staff) + (isTransferred ? `<span class="transferred-tag">（調走）</span>` : "");
+        const isSupport = rec.staff && !activeNameSet.has(rec.staff) && supportNameSet.has(rec.staff);
+        const isTransferred = rec.staff && !activeNameSet.has(rec.staff) && !isSupport && archivedNameSet.has(rec.staff);
+        const staffHtml = esc(rec.staff)
+          + (isSupport ? `<span class="support-tag">（彈性）</span>` : "")
+          + (isTransferred ? `<span class="transferred-tag">（調走）</span>` : "");
         return `
         <tr>
           <td class="text-left" style="font-weight:700">${esc(rec.zone)}</td>
@@ -1053,15 +1104,27 @@
         if (txt) accByName.get(name).push(txt);
       }
 
-      const members = roster.map(s => ({ ...s, transferred: false }));
+      const members = roster.map(s => ({ ...s, transferred: false, isSupport: false }));
       const activeIds = new Set(members.map(s => s.id));
-      for (const s of archivedRoster) {
+      const supportWrap = readSupportStaffWrap();
+      const allSupportStaff = [...(supportWrap.active || []), ...(supportWrap.archived || [])];
+      const supportIdSet = new Set(allSupportStaff.map(s => s.id));
+      for (const s of allSupportStaff) {
         if (activeIds.has(s.id)) continue;
+        const hasWork = itemsByStaffId.has(s.id);
+        const hasAcc = accByName.has(s.name);
+        if (hasWork || hasAcc) {
+          members.push({ ...s, transferred: false, isSupport: true });
+          activeIds.add(s.id);
+        }
+      }
+      for (const s of archivedRoster) {
+        if (activeIds.has(s.id) || supportIdSet.has(s.id)) continue;
         const hasWork = itemsByStaffId.has(s.id);
         const hasLeave = dayAttendance[s.id] && !dayAttendance[s.id].attending;
         const hasAcc = accByName.has(s.name);
         if (hasWork || hasLeave || hasAcc) {
-          members.push({ ...s, transferred: true });
+          members.push({ ...s, transferred: true, isSupport: false });
         }
       }
 
@@ -1081,7 +1144,7 @@
 
       const rows = members.map(m => {
         const rec = dayAttendance[m.id];
-        const isLeave = Boolean(rec && !rec.attending);
+        const isLeave = !m.isSupport && Boolean(rec && !rec.attending);
         const mItems = itemsByStaffId.get(m.id) || [];
         const workEntries = mItems.map(buildItemEntry);
         const leaveNote = isLeave ? String(rec?.note || "").trim() : "";
@@ -1567,7 +1630,13 @@
         }
 
         const rosterData = loadJson("dispatch-roster-v2", { roster: [], archivedRoster: [], daily: {} });
-        const nameLookup = new Map([...(rosterData.roster || []), ...(rosterData.archivedRoster || [])].map(s => [s.id, s.name]));
+        const supportWrap = readSupportStaffWrap();
+        const nameLookup = new Map([
+          ...(rosterData.roster || []),
+          ...(rosterData.archivedRoster || []),
+          ...(supportWrap.active || []),
+          ...(supportWrap.archived || [])
+        ].map(s => [s.id, s.name]));
         const manualAll = loadJson("dispatch-manual-v1", {});
         const weatherMap = loadJson("dispatch-weather-v1", {});
         const accMap = loadJson("dispatch-acceptance-v1", {});
@@ -1641,11 +1710,15 @@
       if (!dayWork || !dayWork.items?.[idx]) return;
 
       const rosterData = loadJson("dispatch-roster-v2", { roster: [], daily: {} });
-      const staff = (rosterData.roster || []).find(s => s.id === newStaffId);
+      const supportWrap = readSupportStaffWrap();
+      const formalStaff = (rosterData.roster || []).find(s => s.id === newStaffId);
+      const supportStaff = formalStaff ? null : (supportWrap.active || []).find(s => s.id === newStaffId);
+      const staff = formalStaff || supportStaff;
 
       const item = dayWork.items[idx];
       item.staffId = staff ? staff.id : null;
       item.staffName = staff ? staff.name : null;
+      item.staffSupport = Boolean(supportStaff);
       item.staffTransferred = false;
       item.manual = Boolean(staff);
       dayWork.updatedAt = new Date().toISOString();
@@ -1727,7 +1800,7 @@
     });
 
     window.addEventListener("storage", e => {
-      if (["dispatch-daily-work-v1", "dispatch-roster-v2", "dispatch-acceptance-v1", "dispatch-work-notes-v1"].includes(e.key)) {
+      if (["dispatch-daily-work-v1", "dispatch-roster-v2", "dispatch-support-staff-v1", "dispatch-acceptance-v1", "dispatch-work-notes-v1"].includes(e.key)) {
         renderPage();
       }
     });
@@ -1737,6 +1810,9 @@
         if (ev?.reason === "history_updated") {
           renderCloudDatesBar();
           return;
+        }
+        if (ev?.reason === "support_staff_updated" && !$("support-modal")?.hidden) {
+          renderSupportModalList();
         }
         renderPage();
       });
@@ -2034,8 +2110,10 @@
 
       const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
       const staffList = rosterData.roster || [];
+      const supportList = readSupportStaffWrap().active || [];
       $("pre-staff").innerHTML = `<option value="">-- 暫不指派（留給日後或自動派工） --</option>`
-        + staffList.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+        + (staffList.length ? `<optgroup label="正式同仁">${staffList.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : "")
+        + (supportList.length ? `<optgroup label="彈性支援">${supportList.map(s => `<option value="${esc(s.id)}">${esc(s.name)}（彈性）</option>`).join("")}</optgroup>` : "");
 
       const targetDate = editRow ? currentDate : currentDate;
       $("pre-date").value = targetDate;
@@ -2215,6 +2293,93 @@
       aligningPreTeamKey = "";
       renderPage();
       setDailyCloudStatus("✓ 已設為獨立案件", "ok");
+    });
+
+    function readSupportStaffWrap() {
+      if (window.AppCloud?.getSupportStaff) {
+        return window.AppCloud.getSupportStaff();
+      }
+      const raw = loadJson("dispatch-support-staff-v1", null);
+      if (raw && typeof raw === "object") {
+        return {
+          active: Array.isArray(raw.active) ? raw.active : [],
+          archived: Array.isArray(raw.archived) ? raw.archived : []
+        };
+      }
+      return {
+        active: [
+          { id: "support-1", name: "柯善偉", sortOrder: 1, active: true },
+          { id: "support-2", name: "鄭豐耀", sortOrder: 2, active: true },
+          { id: "support-3", name: "鄭鼎耀", sortOrder: 3, active: true },
+          { id: "support-4", name: "蕭智璋", sortOrder: 4, active: true }
+        ],
+        archived: []
+      };
+    }
+
+    function renderSupportModalList() {
+      const listEl = $("support-list");
+      if (!listEl) return;
+      const { active } = readSupportStaffWrap();
+      if (!active.length) {
+        listEl.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted);font-size:12.5px;border:1px dashed var(--line);border-radius:9px">目前尚無彈性支援人員，可於下方新增。</div>`;
+        return;
+      }
+      listEl.innerHTML = active.map(s => `
+        <div class="support-row">
+          <strong>${esc(s.name)}</strong>
+          <button type="button" class="pre-op-btn del" data-sup-del="${esc(s.id)}">移除</button>
+        </div>
+      `).join("");
+    }
+
+    $("open-support-btn")?.addEventListener("click", () => {
+      if (!window.AppCloud?.isAdmin?.()) return;
+      if ($("support-modal-msg")) $("support-modal-msg").textContent = "";
+      if ($("support-new-name")) $("support-new-name").value = "";
+      renderSupportModalList();
+      $("support-modal").hidden = false;
+      setTimeout(() => $("support-new-name")?.focus?.(), 20);
+    });
+    $("support-close-btn")?.addEventListener("click", () => { $("support-modal").hidden = true; });
+    $("support-modal")?.addEventListener("click", e => {
+      if (e.target === $("support-modal")) $("support-modal").hidden = true;
+    });
+    $("support-add-form")?.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!window.AppCloud?.isAdmin?.() || !window.AppCloud?.addSupportStaff) return;
+      const inp = $("support-new-name");
+      const msgEl = $("support-modal-msg");
+      const btn = $("support-add-btn");
+      if (msgEl) msgEl.textContent = "";
+      if (btn) btn.disabled = true;
+      const res = await window.AppCloud.addSupportStaff(inp?.value || "");
+      if (btn) btn.disabled = false;
+      if (res?.error) {
+        if (msgEl) msgEl.textContent = res.error.message || "新增失敗";
+        return;
+      }
+      if (inp) inp.value = "";
+      renderSupportModalList();
+      renderPage();
+      setDailyCloudStatus(`✓ 已新增彈性支援人員「${res?.data?.name || ""}」`, "ok");
+    });
+    $("support-list")?.addEventListener("click", async e => {
+      const btn = e.target.closest("button[data-sup-del]");
+      if (!btn || !window.AppCloud?.isAdmin?.() || !window.AppCloud?.removeSupportStaff) return;
+      const id = btn.dataset.supDel;
+      const target = (readSupportStaffWrap().active || []).find(s => s.id === id);
+      if (typeof confirm === "function" && target && !confirm(`確定將「${target.name}」從彈性支援名單移除嗎？（歷史派工紀錄仍會保留姓名）`)) return;
+      btn.disabled = true;
+      const res = await window.AppCloud.removeSupportStaff(id);
+      btn.disabled = false;
+      if (res?.error) {
+        if ($("support-modal-msg")) $("support-modal-msg").textContent = res.error.message || "移除失敗";
+        return;
+      }
+      renderSupportModalList();
+      renderPage();
+      setDailyCloudStatus(`✓ 已移除彈性支援人員「${target?.name || ""}」`, "ok");
     });
 
     renderPage();

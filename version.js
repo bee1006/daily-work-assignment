@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.7";
+  window.APP_VERSION = "V3.7.1";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -393,6 +393,8 @@
     const archivedRoster = Array.isArray(fallbackArchivedRoster)
       ? fallbackArchivedRoster
       : (loadJson("dispatch-roster-v2", { archivedRoster: [] }).archivedRoster || []);
+    const supportWrap = readLocalSupportStaff();
+    const allSupport = [...(supportWrap.active || []), ...(supportWrap.archived || [])];
     const groups = new Map();
     for (const job of jobs) {
       const key = `${job.contract}|||${job.crew}`;
@@ -404,10 +406,14 @@
       const key = `${team.contract}|||${team.crew}`;
       const saved = assignments[key] || {};
       const activeStaff = saved.staffId ? (roster.find(p => p.id === saved.staffId) || null) : null;
-      const archivedStaff = (!activeStaff && saved.staffId) ? (archivedRoster.find(p => p.id === saved.staffId) || null) : null;
+      const supportStaff = (!activeStaff && saved.staffId) ? (allSupport.find(p => p.id === saved.staffId) || null) : null;
+      const archivedStaff = (!activeStaff && !supportStaff && saved.staffId) ? (archivedRoster.find(p => p.id === saved.staffId) || null) : null;
+      const isSupportStaff = Boolean(supportStaff || (saved.staffId && String(saved.staffId).startsWith("support-")));
       const resolvedName = activeStaff
         ? activeStaff.name
-        : (archivedStaff ? archivedStaff.name : (saved.staffId ? (saved.staffName || null) : null));
+        : (supportStaff
+          ? supportStaff.name
+          : (archivedStaff ? archivedStaff.name : (saved.staffId ? (saved.staffName || null) : null)));
       const preJob = team.jobs.find(j => j.preCreated);
       const absorbedJob = team.jobs.find(j => j.absorbedPre);
       return {
@@ -417,7 +423,8 @@
         crew: team.crew,
         staffId: activeStaff ? activeStaff.id : (saved.staffId || null),
         staffName: resolvedName,
-        staffTransferred: Boolean(!activeStaff && saved.staffId && (archivedStaff || saved.staffName)),
+        staffSupport: isSupportStaff,
+        staffTransferred: Boolean(!activeStaff && !isSupportStaff && saved.staffId && (archivedStaff || saved.staffName)),
         manual: !!saved.manual,
         times: [...new Set(team.jobs.map(j => j.time).filter(Boolean))],
         foremen: [...new Set(team.jobs.map(j => String(j.foreman || "").replace(/[A-Za-z0-9+\-()（）\[\]【】:：/／,，;；.。*#\s]+/g, "").trim()).filter(Boolean))],
@@ -1264,6 +1271,9 @@
       changed = true;
     }
 
+    const supRes = await fetchSupportStaff();
+    if (!supRes.error) changed = true;
+
     cloudState.teamStateLoaded = true;
     if (changed) {
       populateBindSelect();
@@ -1699,6 +1709,167 @@
     saveJson(ANNOUNCEMENTS_STORAGE_KEY, nextList);
     notifyListeners("announcements_updated");
     return { list: nextList, error: null };
+  }
+
+  const SUPPORT_STAFF_STORAGE_KEY = "dispatch-support-staff-v1";
+  const DEFAULT_SUPPORT_STAFF = [
+    { id: "support-1", name: "柯善偉", sortOrder: 1, active: true },
+    { id: "support-2", name: "鄭豐耀", sortOrder: 2, active: true },
+    { id: "support-3", name: "鄭鼎耀", sortOrder: 3, active: true },
+    { id: "support-4", name: "蕭智璋", sortOrder: 4, active: true }
+  ];
+
+  function normalizeSupportList(rows) {
+    return [...(Array.isArray(rows) ? rows : [])]
+      .filter(r => r && r.id && String(r.name || "").trim())
+      .map((r, i) => ({
+        id: String(r.id),
+        name: String(r.name || "").trim(),
+        sortOrder: Number.isFinite(Number(r.sortOrder)) ? Number(r.sortOrder) : (i + 1),
+        active: r.active !== false
+      }))
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || a.name.localeCompare(b.name, "zh-Hant"));
+  }
+
+  function readLocalSupportStaff() {
+    try {
+      const raw = localStorage.getItem(SUPPORT_STAFF_STORAGE_KEY);
+      if (raw === null) {
+        return { active: DEFAULT_SUPPORT_STAFF.map(s => ({ ...s })), archived: [] };
+      }
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return {
+          active: normalizeSupportList(parsed.active || []).map(s => ({ ...s, active: true })),
+          archived: normalizeSupportList(parsed.archived || []).map(s => ({ ...s, active: false }))
+        };
+      }
+    } catch (_) {}
+    return { active: DEFAULT_SUPPORT_STAFF.map(s => ({ ...s })), archived: [] };
+  }
+
+  function getSupportStaff() {
+    return readLocalSupportStaff();
+  }
+
+  async function fetchSupportStaff() {
+    if (!cloudState.supabase || !cloudState.user || !isApproved()) {
+      return { ...readLocalSupportStaff(), error: null };
+    }
+    const { data, error } = await cloudState.supabase
+      .from("support_staff")
+      .select("id,name,sort_order,active,created_at,updated_at")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.warn("讀取 support_staff 失敗:", error.message);
+      return { ...readLocalSupportStaff(), error };
+    }
+    const rows = data || [];
+    if (!rows.length) {
+      return { ...readLocalSupportStaff(), error: null };
+    }
+    const mapped = rows.map((r, idx) => ({
+      id: r.id,
+      name: String(r.name || "").trim(),
+      sortOrder: Number.isFinite(Number(r.sort_order)) ? Number(r.sort_order) : (idx + 1),
+      active: r.active !== false
+    }));
+    const wrap = {
+      active: normalizeSupportList(mapped.filter(s => s.active)).map(s => ({ ...s, active: true })),
+      archived: normalizeSupportList(mapped.filter(s => !s.active)).map(s => ({ ...s, active: false }))
+    };
+    saveJson(SUPPORT_STAFF_STORAGE_KEY, wrap);
+    return { ...wrap, error: null };
+  }
+
+  async function addSupportStaff(rawName) {
+    if (!isAdmin()) {
+      return { data: null, error: { message: "僅限管理員可管理彈性人力名單。" } };
+    }
+    const name = String(rawName || "").trim();
+    if (!name) {
+      return { data: null, error: { message: "請輸入彈性支援人員姓名。" } };
+    }
+    const cur = readLocalSupportStaff();
+    if (cur.active.some(s => s.name === name)) {
+      return { data: null, error: { message: `「${name}」已在彈性支援名單中。` } };
+    }
+    const reactivate = cur.archived.find(s => s.name === name);
+    const nextSort = Math.max(
+      0,
+      ...cur.active.map(s => s.sortOrder || 0),
+      ...cur.archived.map(s => s.sortOrder || 0)
+    ) + 1;
+    const targetId = reactivate ? reactivate.id : `support-${Date.now().toString(36)}`;
+    const sortOrder = reactivate ? (reactivate.sortOrder || nextSort) : nextSort;
+    const nowIso = new Date().toISOString();
+    let savedItem = { id: targetId, name, sortOrder, active: true };
+
+    if (cloudState.supabase && cloudState.user) {
+      const { data, error } = await cloudState.supabase
+        .from("support_staff")
+        .upsert({
+          id: targetId,
+          name,
+          sort_order: sortOrder,
+          active: true,
+          created_by: cloudState.user.id,
+          updated_at: nowIso
+        }, { onConflict: "id" })
+        .select("id,name,sort_order,active")
+        .single();
+      if (error) return { data: null, error };
+      savedItem = {
+        id: data.id,
+        name: String(data.name || name).trim(),
+        sortOrder: Number.isFinite(Number(data.sort_order)) ? Number(data.sort_order) : sortOrder,
+        active: data.active !== false
+      };
+    }
+
+    const nextWrap = {
+      active: normalizeSupportList([...cur.active.filter(s => s.id !== savedItem.id), savedItem]).map(s => ({ ...s, active: true })),
+      archived: normalizeSupportList(cur.archived.filter(s => s.id !== savedItem.id)).map(s => ({ ...s, active: false }))
+    };
+    saveJson(SUPPORT_STAFF_STORAGE_KEY, nextWrap);
+    notifyListeners("support_staff_updated");
+    return { data: savedItem, ...nextWrap, error: null };
+  }
+
+  async function removeSupportStaff(id) {
+    if (!isAdmin()) {
+      return { error: { message: "僅限管理員可管理彈性人力名單。" } };
+    }
+    const targetId = String(id || "").trim();
+    if (!targetId) {
+      return { error: { message: "缺少彈性人員識別碼。" } };
+    }
+    const cur = readLocalSupportStaff();
+    const target = cur.active.find(s => s.id === targetId) || cur.archived.find(s => s.id === targetId);
+    const nowIso = new Date().toISOString();
+
+    if (cloudState.supabase && cloudState.user) {
+      const { error } = await cloudState.supabase
+        .from("support_staff")
+        .update({ active: false, updated_at: nowIso })
+        .eq("id", targetId);
+      if (error) return { error };
+    }
+
+    const archivedEntry = target
+      ? { ...target, active: false }
+      : null;
+    const nextArchived = archivedEntry
+      ? [...cur.archived.filter(s => s.id !== targetId), archivedEntry]
+      : cur.archived;
+    const nextWrap = {
+      active: normalizeSupportList(cur.active.filter(s => s.id !== targetId)).map(s => ({ ...s, active: true })),
+      archived: normalizeSupportList(nextArchived).map(s => ({ ...s, active: false }))
+    };
+    saveJson(SUPPORT_STAFF_STORAGE_KEY, nextWrap);
+    notifyListeners("support_staff_updated");
+    return { ...nextWrap, error: null };
   }
 
   async function saveWorkNoteRow(workDate, teamKey, note) {
@@ -2556,7 +2727,10 @@
     if (!description) return { error: { message: "請輸入工作內容。" } };
 
     const snap = readDayStateForPreCreate(workDate);
-    const staffObj = staffId ? snap.roster.find(s => s.id === staffId) : null;
+    const supportWrap = readLocalSupportStaff();
+    const staffObj = staffId
+      ? (snap.roster.find(s => s.id === staffId) || (supportWrap.active || []).find(s => s.id === staffId) || null)
+      : null;
 
     let nextJobs = snap.jobs.map(j => ({ ...j }));
     const nextAssignments = { ...snap.assignments };
@@ -3784,6 +3958,10 @@
     fetchAnnouncements,
     upsertAnnouncement,
     deleteAnnouncement,
+    getSupportStaff,
+    fetchSupportStaff,
+    addSupportStaff,
+    removeSupportStaff,
     addAcceptanceRow,
     deleteAcceptanceRow,
     fetchAcceptanceRecords,

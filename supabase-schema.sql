@@ -858,3 +858,55 @@ create policy "Admins delete announcements"
   using ((select public.is_admin()));
 
 grant select, insert, update, delete on public.announcements to authenticated;
+
+-- 11. Support Staff (彈性支援人力：僅供每日工作與匯出使用，不加入每月出勤與自動派工)
+create table if not exists public.support_staff (
+  id text primary key,
+  name text not null,
+  sort_order int not null default 0,
+  active boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists support_staff_list_idx
+  on public.support_staff (active desc, sort_order asc, created_at asc);
+
+create index if not exists support_staff_created_by_idx
+  on public.support_staff (created_by);
+
+alter table public.support_staff enable row level security;
+
+drop policy if exists "Team reads support staff" on public.support_staff;
+create policy "Team reads support staff"
+  on public.support_staff for select to authenticated
+  using ((select public.is_approved()));
+
+drop policy if exists "Admins insert support staff" on public.support_staff;
+create policy "Admins insert support staff"
+  on public.support_staff for insert to authenticated
+  with check ((select public.is_admin()));
+
+drop policy if exists "Admins update support staff" on public.support_staff;
+create policy "Admins update support staff"
+  on public.support_staff for update to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+drop policy if exists "Admins delete support staff" on public.support_staff;
+create policy "Admins delete support staff"
+  on public.support_staff for delete to authenticated
+  using ((select public.is_admin()));
+
+grant select, insert, update, delete on public.support_staff to authenticated;
+
+insert into public.support_staff (id, name, sort_order, active)
+select v.id, v.name, v.sort_order, true
+from (values
+  ('support-1', '柯善偉', 1),
+  ('support-2', '鄭豐耀', 2),
+  ('support-3', '鄭鼎耀', 3),
+  ('support-4', '蕭智璋', 4)
+) as v(id, name, sort_order)
+where not exists (select 1 from public.support_staff);
