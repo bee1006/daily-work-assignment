@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.7.1";
+  window.APP_VERSION = "V3.7.2";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -144,6 +144,47 @@
     return cleaned || firstLine;
   }
 
+  function cleanForemanName(rawValue) {
+    const text = String(rawValue || "").trim();
+    if (!text) return "";
+    return text
+      .replace(/[A-Za-z0-9+\-()（）\[\]【】:：/／,，;；.。*#\s]+/g, "")
+      .trim();
+  }
+
+  function disambiguateJobsByForeman(jobs) {
+    if (!Array.isArray(jobs) || !jobs.length) return [];
+    const out = jobs.map(j => (j && typeof j === "object" ? { ...j } : j));
+    const buckets = new Map();
+    for (const job of out) {
+      if (!job || typeof job !== "object" || job.preCreated) continue;
+      const crew = String(job.crew || "").trim();
+      if (!crew) continue;
+      const bkey = `${String(job.date || "").trim()}|||${String(job.contract || "").trim()}|||${crew}`;
+      const foreman = cleanForemanName(job.foreman || job.foremanRaw || "");
+      let entry = buckets.get(bkey);
+      if (!entry) {
+        entry = { crew, foremen: new Set(), items: [] };
+        buckets.set(bkey, entry);
+      }
+      if (foreman) entry.foremen.add(foreman);
+      entry.items.push({ job, foreman });
+    }
+    for (const entry of buckets.values()) {
+      if (entry.foremen.size < 2) continue;
+      for (const { job, foreman } of entry.items) {
+        if (!foreman) continue;
+        const suffix = `（${foreman}）`;
+        if (!entry.crew.endsWith(suffix)) {
+          if (!job.originalCrew) job.originalCrew = entry.crew;
+          job.crew = `${entry.crew}${suffix}`;
+          job.splitByForeman = true;
+        }
+      }
+    }
+    return out;
+  }
+
   function matchZoneKey(contract) {
     const raw = String(contract || "").trim();
     const found = STANDARD_ZONE_DEFS.find(z => raw.includes(z.key));
@@ -212,7 +253,7 @@
     const dispList = Array.isArray(dispJobs) ? dispJobs : [];
     const rawFormal = rawList.filter(j => j && !j.preCreated);
     const dispFormal = dispList.filter(j => j && !j.preCreated);
-    const formalRawJobs = (rawFormal.length ? rawFormal : dispFormal).map(j => ({ ...j }));
+    const formalRawJobs = disambiguateJobsByForeman(rawFormal.length ? rawFormal : dispFormal);
     const preJobs = dispList.filter(j => j && j.preCreated && !j.absorbedByTeamKey).map(j => ({ ...j }));
 
     const nextAssignments = { ...(assignments && typeof assignments === "object" ? assignments : {}) };
@@ -387,7 +428,7 @@
   }
 
   function buildDailyWorkItemsFromPayload(payload, fallbackRoster, fallbackArchivedRoster) {
-    const jobs = payload?.jobs || [];
+    const jobs = disambiguateJobsByForeman(payload?.jobs || []);
     const assignments = payload?.assignments || {};
     const roster = (payload?.roster && payload.roster.length) ? payload.roster : (fallbackRoster || []);
     const archivedRoster = Array.isArray(fallbackArchivedRoster)
@@ -2897,7 +2938,7 @@
     }
 
     const removeFromJobList = (list) => {
-      const arr = Array.isArray(list) ? list.filter(Boolean) : [];
+      const arr = disambiguateJobsByForeman(Array.isArray(list) ? list.filter(Boolean) : []);
       if (!jobSig) {
         const filtered = arr.filter(j => `${j.contract}|||${j.crew}` !== teamKey && j.absorbedByTeamKey !== teamKey);
         return { jobs: filtered, removedCount: arr.length - filtered.length };
@@ -3942,6 +3983,7 @@
     isFullyAssigned,
     hasAssignedStaff,
     cleanWorkSummary,
+    disambiguateJobsByForeman,
     decodeGridCode,
     extractAndDecodeGridCodes,
     mergePreCreatedWithRaw,

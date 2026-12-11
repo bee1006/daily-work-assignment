@@ -380,6 +380,38 @@ def extract_foreman_name(raw_value):
     return "".join(cleaned.split())
 
 
+def disambiguate_jobs_by_foreman(jobs):
+    """同一日、同一契約、同一工作班若出現多位不同班長，自動於工作班後方加上（班長）拆成獨立工作組。"""
+    if not isinstance(jobs, list) or not jobs:
+        return jobs
+    buckets = {}
+    for job in jobs:
+        if not isinstance(job, dict) or job.get("preCreated"):
+            continue
+        crew = str(job.get("crew") or "").strip()
+        if not crew:
+            continue
+        bkey = (str(job.get("date") or "").strip(), str(job.get("contract") or "").strip(), crew)
+        foreman = extract_foreman_name(job.get("foreman") or job.get("foremanRaw") or "")
+        entry = buckets.setdefault(bkey, {"foremen": set(), "jobs": []})
+        if foreman:
+            entry["foremen"].add(foreman)
+        entry["jobs"].append((job, foreman))
+
+    for (_, _, crew), entry in buckets.items():
+        if len(entry["foremen"]) < 2:
+            continue
+        for job, foreman in entry["jobs"]:
+            if not foreman:
+                continue
+            suffix = f"（{foreman}）"
+            if not crew.endswith(suffix):
+                job.setdefault("originalCrew", crew)
+                job["crew"] = f"{crew}{suffix}"
+                job["splitByForeman"] = True
+    return jobs
+
+
 def extract_work_summary(description):
     first_line = next((line.strip() for line in str(description or "").splitlines() if line.strip()), "")
     if not first_line:
@@ -494,6 +526,8 @@ def parse_excel_with_cleaning(payload):
             "location": location,
             "gridCodes": extract_grid_codes(description, location),
         })
+
+    disambiguate_jobs_by_foreman(jobs)
 
     cleaning = {
         "totalRows": len(jobs) + len(excluded_rows),
