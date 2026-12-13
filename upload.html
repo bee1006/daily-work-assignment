@@ -38,6 +38,13 @@
     .card-head h2{font-size:16px;margin:0}
     .card-head small{margin-left:auto;color:var(--muted);font-size:12px}
     .card-body{padding:18px 22px 22px}
+    .card-body[hidden]{display:none}
+    .card-head.collapsible-head{cursor:pointer;user-select:none;transition:background .15s}
+    .card-head.collapsible-head:hover{background:#f8fbfb}
+    .card-head.collapsible-head:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+    .card-head.collapsible-head[aria-expanded="false"]{border-bottom-color:transparent;padding-bottom:18px}
+    .collapse-arrow{display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;line-height:1;transition:transform .2s ease;transform:rotate(-90deg)}
+    .card-head.collapsible-head[aria-expanded="true"] .collapse-arrow{transform:rotate(0deg);color:var(--teal)}
     .drop{border:2px dashed #abc4ca;background:#f8fbfb;border-radius:14px;padding:24px 20px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:.2s;flex-wrap:wrap}
     .drop:hover,.drop.drag{border-color:var(--teal);background:#eef9f6}
     .fileicon{width:46px;height:46px;border-radius:12px;background:#e3f3ef;color:var(--teal);display:grid;place-items:center;font-weight:900;font-size:20px;flex:0 0 auto}
@@ -123,7 +130,7 @@
       <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7.2</span>
+      <span class="app-ver-badge">V3.7.3</span>
     </nav>
   </header>
 
@@ -240,13 +247,14 @@
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-head">
+    <section class="card" id="cloud-preupload-card">
+      <div class="card-head collapsible-head" id="cloud-preupload-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="cloud-preupload-body">
         <div class="num">3</div>
         <h2>雲端已預存工作資料庫一覽</h2>
+        <span class="collapse-arrow" aria-hidden="true">▾</span>
         <button type="button" class="btn" id="refresh-cloud-list-btn" style="margin-left:auto">🔄 重新整理清單</button>
       </div>
-      <div class="card-body" style="padding:0">
+      <div class="card-body" id="cloud-preupload-body" style="padding:0" hidden>
         <div class="table-wrap" style="max-height:none">
           <table>
             <thead>
@@ -642,6 +650,28 @@
         window.AppCloud?.openModal();
       } else {
         savePendingToCloud();
+      }
+    });
+
+    function toggleCloudPreuploadCard(forceExpanded) {
+      const head = $("cloud-preupload-toggle");
+      const body = $("cloud-preupload-body");
+      if (!head || !body) return;
+      const expanded = typeof forceExpanded === "boolean" ? forceExpanded : body.hidden;
+      body.hidden = !expanded;
+      head.setAttribute("aria-expanded", String(expanded));
+    }
+
+    $("cloud-preupload-toggle")?.addEventListener("click", e => {
+      if (e.target.closest("button")) return;
+      toggleCloudPreuploadCard();
+    });
+
+    $("cloud-preupload-toggle")?.addEventListener("keydown", e => {
+      if (e.target.closest("button")) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleCloudPreuploadCard();
       }
     });
 
