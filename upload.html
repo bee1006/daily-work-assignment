@@ -130,7 +130,7 @@
       <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7.3</span>
+      <span class="app-ver-badge">V3.7.4</span>
     </nav>
   </header>
 
@@ -366,8 +366,11 @@
           banner.hidden = false;
           banner.innerHTML = `<span>☁ <strong>尚未登入雲端帳號：</strong>請先登入後再上傳 Excel，系統才會在解析完成後自動預存進團隊雲端資料庫。</span><button type="button" class="btn primary" id="banner-login-btn">登入雲端帳號</button>`;
         } else if (!canUpload) {
+          const isSup = !!window.AppCloud?.isSupervisor?.();
           banner.hidden = false;
-          banner.innerHTML = `<span>👤 <strong>檢驗員唯讀模式：</strong>匯入 Excel 與預先登錄未來驗收紀錄僅開放助理（<code>guest</code>）或最高使用者（管理員）操作；您可於下方檢視雲端已預存工作與驗收排程。</span>`;
+          banner.innerHTML = isSup
+            ? `<span>👁 <strong>上級長官唯讀檢視模式：</strong>您可瀏覽雲端已預存工作與驗收排程；上級長官帳號無新增或修改權限。</span>`
+            : `<span>👤 <strong>檢驗員唯讀模式：</strong>匯入 Excel 與預先登錄未來驗收紀錄僅開放助理（<code>guest</code>）或最高使用者（管理員）操作；您可於下方檢視雲端已預存工作與驗收排程。</span>`;
         } else {
           banner.hidden = true;
         }
@@ -555,7 +558,9 @@
     async function handleFileUpload(file) {
       if (!file) return;
       if (window.AppCloud?.isLoggedIn() && !window.AppCloud.canUploadWork()) {
-        setUploadStatus("目前登入為檢驗員帳號，僅助理（guest）或最高使用者（管理員）可匯入施工資料。", "error");
+        setUploadStatus(window.AppCloud.isSupervisor?.()
+          ? "目前登入為上級長官唯讀帳號，僅供檢視資料，無法匯入施工資料。"
+          : "目前登入為檢驗員帳號，僅助理（guest）或最高使用者（管理員）可匯入施工資料。", "error");
         return;
       }
       if (uploadState.staticPreview) {

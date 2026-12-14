@@ -4,13 +4,13 @@
 -- Assistant (pre-reserved): guest@taipower.local (login as "guest" / "123456")
 
 -- ============================================================
--- 1. User profiles & roles (admin / inspector / assistant)
+-- 1. User profiles & roles (admin / inspector / assistant / supervisor)
 -- ============================================================
 create table if not exists public.user_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   role text not null default 'inspector' check (role in ('admin', 'inspector')),
-  sub_role text not null default 'inspector' check (sub_role in ('admin', 'inspector', 'assistant')),
+  sub_role text not null default 'inspector' check (sub_role in ('admin', 'inspector', 'assistant', 'supervisor')),
   staff_id text,
   staff_name text,
   approved boolean not null default false,
@@ -23,8 +23,13 @@ create table if not exists public.user_profiles (
 );
 
 alter table public.user_profiles
-  add column if not exists sub_role text not null default 'inspector'
-  check (sub_role in ('admin', 'inspector', 'assistant'));
+  add column if not exists sub_role text not null default 'inspector';
+
+alter table public.user_profiles
+  drop constraint if exists user_profiles_sub_role_check;
+alter table public.user_profiles
+  add constraint user_profiles_sub_role_check
+  check (sub_role in ('admin', 'inspector', 'assistant', 'supervisor'));
 
 alter table public.user_profiles
   add column if not exists approved boolean not null default true,
@@ -46,7 +51,7 @@ alter table public.user_profiles enable row level security;
 create table if not exists public.preapproved_users (
   email text primary key check (email = lower(btrim(email)) and position('@' in email) > 1),
   role text not null default 'inspector' check (role in ('admin', 'inspector')),
-  sub_role text not null default 'inspector' check (sub_role in ('admin', 'inspector', 'assistant')),
+  sub_role text not null default 'inspector' check (sub_role in ('admin', 'inspector', 'assistant', 'supervisor')),
   staff_id text,
   staff_name text,
   note text not null default '',
@@ -125,6 +130,24 @@ $$;
 
 revoke execute on function public.is_assistant() from public, anon;
 grant execute on function public.is_assistant() to authenticated;
+
+create or replace function public.is_supervisor()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.user_profiles
+    where user_id = (select auth.uid())
+      and approved = true
+      and (sub_role = 'supervisor' or staff_id = '__supervisor__')
+  );
+$$;
+
+revoke execute on function public.is_supervisor() from public, anon;
+grant execute on function public.is_supervisor() to authenticated;
 
 create or replace function public.my_staff_id()
 returns text
@@ -418,13 +441,14 @@ create policy "Users update own profile or admin updates"
   on public.user_profiles for update to authenticated
   using (
     (select public.is_admin())
-    or ((select auth.uid()) = user_id and (select public.is_approved()))
+    or ((select auth.uid()) = user_id and (select public.is_approved()) and not (select public.is_supervisor()))
   )
   with check (
     (select public.is_admin())
     or (
       (select auth.uid()) = user_id
       and (select public.is_approved())
+      and not (select public.is_supervisor())
       and approved = true
       and role = 'inspector'
       and sub_role = 'inspector'
@@ -530,7 +554,7 @@ create policy "Admin or self inserts attendance record"
   on public.attendance_records for insert to authenticated
   with check (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()) and staff_id = (select public.my_staff_id()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()) and staff_id = (select public.my_staff_id()))
   );
 
 drop policy if exists "Admin or self updates attendance record" on public.attendance_records;
@@ -538,11 +562,11 @@ create policy "Admin or self updates attendance record"
   on public.attendance_records for update to authenticated
   using (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()) and staff_id = (select public.my_staff_id()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()) and staff_id = (select public.my_staff_id()))
   )
   with check (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()) and staff_id = (select public.my_staff_id()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()) and staff_id = (select public.my_staff_id()))
   );
 
 drop policy if exists "Admins delete attendance record" on public.attendance_records;
@@ -700,18 +724,18 @@ create policy "Team reads daily work notes"
 drop policy if exists "Team inserts daily work notes" on public.daily_work_notes;
 create policy "Team inserts daily work notes"
   on public.daily_work_notes for insert to authenticated
-  with check ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant())));
+  with check ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor())));
 
 drop policy if exists "Team updates daily work notes" on public.daily_work_notes;
 create policy "Team updates daily work notes"
   on public.daily_work_notes for update to authenticated
-  using ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant())))
-  with check ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant())));
+  using ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor())))
+  with check ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor())));
 
 drop policy if exists "Team deletes daily work notes" on public.daily_work_notes;
 create policy "Team deletes daily work notes"
   on public.daily_work_notes for delete to authenticated
-  using ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant())));
+  using ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor())));
 
 grant select, insert, update, delete on public.daily_work_notes to authenticated;
 
@@ -742,18 +766,18 @@ create policy "Team reads acceptance records"
 drop policy if exists "Team inserts acceptance records" on public.acceptance_records;
 create policy "Team inserts acceptance records"
   on public.acceptance_records for insert to authenticated
-  with check ((select public.is_approved()) and (created_by is null or created_by = (select auth.uid())));
+  with check ((select public.is_approved()) and not (select public.is_supervisor()) and (created_by is null or created_by = (select auth.uid())));
 
 drop policy if exists "Team updates acceptance records" on public.acceptance_records;
 create policy "Team updates acceptance records"
   on public.acceptance_records for update to authenticated
-  using ((select public.is_admin()) or ((select public.is_approved()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))))
-  with check ((select public.is_admin()) or ((select public.is_approved()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))));
+  using ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_supervisor()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))))
+  with check ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_supervisor()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))));
 
 drop policy if exists "Team deletes acceptance records" on public.acceptance_records;
 create policy "Team deletes acceptance records"
   on public.acceptance_records for delete to authenticated
-  using ((select public.is_admin()) or ((select public.is_approved()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))));
+  using ((select public.is_admin()) or ((select public.is_approved()) and not (select public.is_supervisor()) and (not (select public.is_assistant()) or created_by = (select auth.uid()))));
 
 grant select, insert, update, delete on public.acceptance_records to authenticated;
 
@@ -784,7 +808,7 @@ create policy "Admin or inspector inserts coordinate presets"
   on public.coordinate_presets for insert to authenticated
   with check (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()))
   );
 
 drop policy if exists "Admin or inspector updates coordinate presets" on public.coordinate_presets;
@@ -792,11 +816,11 @@ create policy "Admin or inspector updates coordinate presets"
   on public.coordinate_presets for update to authenticated
   using (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()))
   )
   with check (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()))
   );
 
 drop policy if exists "Admin or inspector deletes coordinate presets" on public.coordinate_presets;
@@ -804,7 +828,7 @@ create policy "Admin or inspector deletes coordinate presets"
   on public.coordinate_presets for delete to authenticated
   using (
     (select public.is_admin())
-    or ((select public.is_approved()) and not (select public.is_assistant()))
+    or ((select public.is_approved()) and not (select public.is_assistant()) and not (select public.is_supervisor()))
   );
 
 grant select, insert, update, delete on public.coordinate_presets to authenticated;

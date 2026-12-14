@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.7.3";
+  window.APP_VERSION = "V3.7.4";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -467,6 +467,7 @@
         staffSupport: isSupportStaff,
         staffTransferred: Boolean(!activeStaff && !isSupportStaff && saved.staffId && (archivedStaff || saved.staffName)),
         manual: !!saved.manual,
+        cancelled: Boolean(saved.cancelled),
         times: [...new Set(team.jobs.map(j => j.time).filter(Boolean))],
         foremen: [...new Set(team.jobs.map(j => String(j.foreman || "").replace(/[A-Za-z0-9+\-()（）\[\]【】:：/／,，;；.。*#\s]+/g, "").trim()).filter(Boolean))],
         descriptions: [...new Set(team.jobs.map(j => cleanWorkSummary(j.workSummary || j.description)).filter(Boolean))],
@@ -535,8 +536,13 @@
     return cloudState.profile?.sub_role === "assistant" || cloudState.profile?.staff_id === "__assistant__";
   }
 
+  function isSupervisor() {
+    if (!isApproved() || isAdmin()) return false;
+    return cloudState.profile?.sub_role === "supervisor" || cloudState.profile?.staff_id === "__supervisor__";
+  }
+
   function isInspector() {
-    return isLoggedIn() && !isAdmin() && !isAssistant();
+    return isLoggedIn() && !isAdmin() && !isAssistant() && !isSupervisor();
   }
 
   function isRestrictedInspector() {
@@ -556,16 +562,16 @@
   }
 
   function canAccessTools() {
-    return isAdmin() || isInspector();
+    return isAdmin() || isInspector() || isSupervisor();
   }
 
   function getMyStaffId() {
-    if (!isApproved() || isAssistant()) return "";
+    if (!isApproved() || isAssistant() || isSupervisor()) return "";
     return cloudState.profile?.staff_id || localStorage.getItem("dispatch-my-staff-id") || "";
   }
 
   function getMyStaffName() {
-    if (!isApproved() || isAssistant()) return "";
+    if (!isApproved() || isAssistant() || isSupervisor()) return "";
     const myId = getMyStaffId();
     if (!myId) return "";
     const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
@@ -589,6 +595,7 @@
       pendingUsersCount: cloudState.pendingUsersCount,
       isAdmin: isAdmin(),
       isAssistant: isAssistant(),
+      isSupervisor: isSupervisor(),
       isInspector: isInspector(),
       isRestrictedInspector: isRestrictedInspector(),
       canUploadWork: canUploadWork(),
@@ -688,6 +695,8 @@
         .ac-role-admin{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
         .ac-role-inspector{background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}
         .ac-role-assistant{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+        .ac-role-supervisor{background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe}
+        .role-pill-nav.supervisor{background:#f3e8ff;color:#581c87}
         .ac-bind-row{margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
         .ac-bind-row[hidden]{display:none}
         .ac-bind-row select{border:1px solid #dce5e9;border-radius:7px;padding:6px 9px;font:inherit;font-size:12px;background:#fff}
@@ -891,6 +900,7 @@
                 <select id="ac-pre-role" style="flex:0 0 135px">
                   <option value="inspector">檢驗員</option>
                   <option value="assistant">助理（僅上傳工作）</option>
+                  <option value="supervisor">上級長官（全站唯讀）</option>
                   <option value="admin">管理員</option>
                 </select>
                 <select id="ac-pre-staff" style="flex:0 0 130px"></select>
@@ -905,6 +915,7 @@
                 <select id="ac-reg-role" style="flex:0 0 135px">
                   <option value="inspector">檢驗員</option>
                   <option value="assistant">助理（僅上傳工作）</option>
+                  <option value="supervisor">上級長官（全站唯讀）</option>
                   <option value="admin">管理員</option>
                 </select>
                 <select id="ac-reg-staff" style="flex:0 0 130px"></select>
@@ -926,7 +937,7 @@
             </div>
           </div>
           <div class="ac-notice">
-            💡 <strong>帳號開通與權限說明：</strong>同仁首次使用公司 Microsoft 帳號登入後，須由最高使用者（<code>${esc(ADMIN_EMAIL)}</code>）核准開通（或預先加入白名單）方可使用；助理（如 <code>guest</code>）僅可於「上傳工作」匯入施工資料與預先登錄任意日期之驗收紀錄；一般檢驗員可於「每月出勤」點選本人狀態與於「每日工作」填寫備註及驗收紀錄。
+            💡 <strong>帳號開通與權限說明：</strong>同仁首次使用公司 Microsoft 帳號登入後，須由最高使用者（<code>${esc(ADMIN_EMAIL)}</code>）核准開通（或預先加入白名單）方可使用；助理（如 <code>guest</code>）僅可於「每月出勤」、「每日工作」與「上傳工作」查看及匯入施工資料；上級長官可瀏覽全部頁面與雲端資料但全程唯讀無修改權限；一般檢驗員可於「每月出勤」點選本人狀態與於「每日工作」填寫備註及驗收紀錄。
           </div>
         </div>
       </div>
@@ -970,11 +981,12 @@
     const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
     const staffObj = (rosterData.roster || []).find(s => s.id === staffId) || null;
     const isAsst = targetSubRole === "assistant";
+    const isSup = targetSubRole === "supervisor";
     return {
       role: targetSubRole === "admin" ? "admin" : "inspector",
       sub_role: targetSubRole,
-      staff_id: isAsst ? "__assistant__" : (staffId || null),
-      staff_name: isAsst ? assistantLabel : (staffObj ? staffObj.name : null)
+      staff_id: isAsst ? "__assistant__" : (isSup ? "__supervisor__" : (staffId || null)),
+      staff_name: isAsst ? assistantLabel : (isSup ? "上級長官（唯讀）" : (staffObj ? staffObj.name : null))
     };
   }
 
@@ -995,6 +1007,7 @@
     const signedIn = isLoggedIn();
     const admin = isAdmin();
     const assistant = isAssistant();
+    const supervisor = isSupervisor();
     const myName = getMyStaffName();
     document.querySelectorAll(".cloud-dot").forEach(dot => dot.classList.toggle("connected", signedIn));
     const navBtn = document.getElementById("nav-history-btn");
@@ -1017,6 +1030,9 @@
     } else if (assistant) {
       labelSpan.innerHTML = `歷史查詢 <span class="role-pill-nav assistant">📤 助理(${esc(formatUserDisplay(cloudState.user.email).replace("（助理專用）", ""))})</span>`;
       navBtn.title = `助理專用帳號：${cloudState.user.email}`;
+    } else if (supervisor) {
+      labelSpan.innerHTML = `歷史查詢 <span class="role-pill-nav supervisor">👁 上級長官</span>`;
+      navBtn.title = `上級長官（全站唯讀）：${formatUserDisplay(cloudState.user.email)}`;
     } else {
       const displayTag = myName ? `👤 ${esc(myName)}` : "👤 檢驗員";
       labelSpan.innerHTML = `歷史查詢 <span class="role-pill-nav inspector">${displayTag}</span>`;
@@ -1033,10 +1049,12 @@
     const mustChangePw = needsPasswordChange();
     const admin = isAdmin();
     const assistant = isAssistant();
+    const supervisor = isSupervisor();
     const assistantOnly = assistant;
     const inspectorOnly = isInspector();
     document.body?.classList?.toggle?.("ac-role-inspector-only", inspectorOnly);
     document.body?.classList?.toggle?.("ac-role-assistant-only", assistantOnly);
+    document.body?.classList?.toggle?.("ac-role-supervisor-only", supervisor);
     document.querySelectorAll?.('.module-nav a[href="upload.html"]')?.forEach(el => {
       el.hidden = inspectorOnly;
       if (el.style) el.style.display = inspectorOnly ? "none" : "";
@@ -1116,12 +1134,15 @@
       } else if (assistant) {
         roleBadge.textContent = "📤 助理（上傳工作／預登驗收）";
         roleBadge.className = "ac-role-badge ac-role-assistant";
+      } else if (supervisor) {
+        roleBadge.textContent = "👁 上級長官（全站唯讀）";
+        roleBadge.className = "ac-role-badge ac-role-supervisor";
       } else {
         roleBadge.textContent = "👤 一般檢驗員";
         roleBadge.className = "ac-role-badge ac-role-inspector";
       }
     }
-    if (bindRow) bindRow.hidden = !(signedIn && !assistant);
+    if (bindRow) bindRow.hidden = !(signedIn && !assistant && !supervisor);
     if (adminBox) adminBox.hidden = !(signedIn && admin);
     populateBindSelect();
   }
@@ -1161,7 +1182,7 @@
       };
     }
 
-    if (row && row.approved === true && row.sub_role !== "assistant" && !row.staff_id && metaName) {
+    if (row && row.approved === true && row.sub_role !== "assistant" && row.sub_role !== "supervisor" && row.staff_id !== "__supervisor__" && !row.staff_id && metaName) {
       const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
       const matched = (rosterData.roster || []).find(s => metaName.includes(s.name) || s.name.includes(metaName));
       if (matched) {
@@ -1177,14 +1198,14 @@
     }
 
     cloudState.profile = row;
-    if (row?.approved && row.staff_id && row.sub_role !== "assistant") {
+    if (row?.approved && row.staff_id && row.sub_role !== "assistant" && row.sub_role !== "supervisor" && row.staff_id !== "__supervisor__") {
       localStorage.setItem("dispatch-my-staff-id", row.staff_id);
     }
     return row;
   }
 
   async function bindMyStaff(staffId) {
-    if (!isApproved() || isAssistant()) return;
+    if (!isApproved() || isAssistant() || isSupervisor()) return;
     const rosterData = loadJson("dispatch-roster-v2", { roster: [] });
     const staff = (rosterData.roster || []).find(s => s.id === staffId) || null;
     if (staffId) localStorage.setItem("dispatch-my-staff-id", staffId);
@@ -1399,6 +1420,7 @@
   // 以單列 upsert 寫入每日出勤，一般檢驗員僅能寫入自己 staff_id（與資料庫 RLS 同步把關）
   async function pushDailyAttendance(dateStr, partialDayMap, defaultsMap = {}) {
     if (!cloudState.supabase || !cloudState.user) return { ok: false, reason: "not_logged_in" };
+    if (isSupervisor()) return { ok: false, reason: "forbidden", error: "上級長官帳號僅供唯讀瀏覽，無法修改資料。" };
     let entries;
     if (isRestrictedInspector()) {
       const myStaffId = getMyStaffId();
@@ -1915,6 +1937,7 @@
 
   async function saveWorkNoteRow(workDate, teamKey, note) {
     if (!cloudState.supabase || !cloudState.user) return { error: { message: "請先登入 Supabase。" } };
+    if (isSupervisor()) return { error: { message: "上級長官帳號僅供唯讀瀏覽，無法修改資料。" } };
     if (!workDate || !teamKey) return { error: { message: "缺少日期或工班識別鍵。" } };
     return cloudState.supabase
       .from("daily_work_notes")
@@ -1929,6 +1952,7 @@
 
   async function addAcceptanceRow(workDate, rec) {
     if (!cloudState.supabase || !cloudState.user) return { data: null, error: { message: "請先登入 Supabase。" } };
+    if (isSupervisor()) return { data: null, error: { message: "上級長官帳號僅供唯讀瀏覽，無法修改資料。" } };
     return cloudState.supabase
       .from("acceptance_records")
       .insert({
@@ -1945,6 +1969,7 @@
 
   async function deleteAcceptanceRow(id) {
     if (!cloudState.supabase || !cloudState.user) return { error: { message: "請先登入 Supabase。" } };
+    if (isSupervisor()) return { error: { message: "上級長官帳號僅供唯讀瀏覽，無法修改資料。" } };
     if (!id) return { error: null };
     return cloudState.supabase
       .from("acceptance_records")
@@ -2007,6 +2032,9 @@
   async function saveTeamDispatchHistory(workDate, firstStaff, payload) {
     if (!cloudState.supabase || !cloudState.user) {
       return { error: { message: "請先登入 Supabase。" } };
+    }
+    if (isSupervisor()) {
+      return { error: { message: "上級長官帳號僅供唯讀瀏覽，無法修改資料。" } };
     }
     const nowIso = new Date().toISOString();
 
@@ -2816,6 +2844,10 @@
     };
     nextJobs.push(newJob);
 
+    const wasCancelled = Boolean(
+      (removedKey ? nextAssignments[removedKey]?.cancelled : false)
+      || nextAssignments[newTeamKey]?.cancelled
+    );
     if (removedKey && removedKey !== newTeamKey) {
       delete nextAssignments[removedKey];
       delete nextManual[removedKey];
@@ -2823,8 +2855,16 @@
     }
 
     if (staffId && staffObj) {
-      nextAssignments[newTeamKey] = { staffId: staffObj.id, staffName: staffObj.name, manual: true };
+      nextAssignments[newTeamKey] = {
+        staffId: staffObj.id,
+        staffName: staffObj.name,
+        manual: true,
+        ...(wasCancelled ? { cancelled: true } : {})
+      };
       nextManual[newTeamKey] = staffObj.id;
+    } else if (wasCancelled) {
+      nextAssignments[newTeamKey] = { staffId: null, staffName: null, manual: false, cancelled: true };
+      delete nextManual[newTeamKey];
     } else {
       delete nextAssignments[newTeamKey];
       delete nextManual[newTeamKey];
@@ -3215,9 +3255,10 @@
               <select data-pending-role="${esc(u.user_id)}">
                 <option value="inspector"${currentSubRole === "inspector" ? " selected" : ""}>檢驗員</option>
                 <option value="assistant"${currentSubRole === "assistant" ? " selected" : ""}>助理（僅上傳工作）</option>
+                <option value="supervisor"${currentSubRole === "supervisor" ? " selected" : ""}>上級長官（全站唯讀）</option>
                 <option value="admin"${currentSubRole === "admin" ? " selected" : ""}>管理員</option>
               </select>
-              <select data-pending-staff="${esc(u.user_id)}"${currentSubRole === "assistant" ? " disabled" : ""}>
+              <select data-pending-staff="${esc(u.user_id)}"${(currentSubRole === "assistant" || currentSubRole === "supervisor") ? " disabled" : ""}>
                 ${buildStaffOptionsHtml(roster, guessedStaff)}
               </select>
               <button type="button" class="ac-btn primary" data-approve-uid="${esc(u.user_id)}">✓ 核准開通</button>
@@ -3231,8 +3272,12 @@
     if (preListEl) {
       const preRows = preRes.data || [];
       preListEl.innerHTML = preRows.map(p => {
-        const roleLabel = p.sub_role === "admin" ? "管理員" : (p.sub_role === "assistant" ? "助理" : "檢驗員");
-        const staffLabel = p.sub_role === "assistant" ? "助理專用" : (p.staff_name || "未指定同仁");
+        const roleLabel = p.sub_role === "admin"
+          ? "管理員"
+          : (p.sub_role === "assistant" ? "助理" : (p.sub_role === "supervisor" ? "上級長官（唯讀）" : "檢驗員"));
+        const staffLabel = p.sub_role === "assistant"
+          ? "助理專用"
+          : (p.sub_role === "supervisor" ? "全站唯讀" : (p.staff_name || "未指定同仁"));
         return `
           <div class="ac-user-row">
             <div>
@@ -3274,9 +3319,10 @@
             <select data-user-role="${esc(u.user_id)}"${isBuiltInAdmin ? " disabled" : ""}>
               <option value="inspector"${currentSubRole === "inspector" ? " selected" : ""}>檢驗員</option>
               <option value="assistant"${currentSubRole === "assistant" ? " selected" : ""}>助理（僅上傳工作）</option>
+              <option value="supervisor"${currentSubRole === "supervisor" ? " selected" : ""}>上級長官（全站唯讀）</option>
               <option value="admin"${currentSubRole === "admin" ? " selected" : ""}>管理員</option>
             </select>
-            <select data-user-staff="${esc(u.user_id)}"${currentSubRole === "assistant" ? " disabled" : ""}>
+            <select data-user-staff="${esc(u.user_id)}"${(currentSubRole === "assistant" || currentSubRole === "supervisor") ? " disabled" : ""}>
               ${buildStaffOptionsHtml(roster, u.staff_id, "-- 未綁定姓名 --", archivedRoster, u.staff_name || "")}
             </select>
             ${resetPwBtn}${revokeBtn}
@@ -3903,8 +3949,9 @@
         const targetId = e.target.id === "ac-reg-role" ? "ac-reg-staff" : "ac-pre-staff";
         const staffSel = document.getElementById(targetId);
         if (staffSel) {
-          staffSel.disabled = e.target.value === "assistant";
-          if (e.target.value === "assistant") staffSel.value = "";
+          const noBind = e.target.value === "assistant" || e.target.value === "supervisor";
+          staffSel.disabled = noBind;
+          if (noBind) staffSel.value = "";
         }
         return;
       }
@@ -3913,8 +3960,9 @@
         const uid = pendingRoleSel.dataset.pendingRole;
         const staffSel = pendingRoleSel.closest(".ac-user-row")?.querySelector(`select[data-pending-staff="${uid}"]`);
         if (staffSel) {
-          staffSel.disabled = pendingRoleSel.value === "assistant";
-          if (pendingRoleSel.value === "assistant") staffSel.value = "";
+          const noBind = pendingRoleSel.value === "assistant" || pendingRoleSel.value === "supervisor";
+          staffSel.disabled = noBind;
+          if (noBind) staffSel.value = "";
         }
         return;
       }
@@ -3946,6 +3994,7 @@
     needsPasswordChange,
     isAdmin,
     isAssistant,
+    isSupervisor,
     isInspector,
     isRestrictedInspector,
     canUploadWork,

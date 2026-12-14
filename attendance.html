@@ -328,7 +328,7 @@
       <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7.3</span>
+      <span class="app-ver-badge">V3.7.4</span>
     </nav>
   </header>
 
@@ -810,7 +810,7 @@
 
     function canEditStaffRecord(staffId) {
       if (!state.roster.some(s => s.id === staffId)) return false;
-      if (window.AppCloud?.isAssistant()) return false;
+      if (window.AppCloud?.isAssistant() || window.AppCloud?.isSupervisor?.()) return false;
       if (!window.AppCloud?.isRestrictedInspector()) return true;
       return staffId === window.AppCloud.getMyStaffId();
     }
@@ -1188,7 +1188,7 @@
         const disAttr = canEdit ? "" : " disabled";
         const selfBadge = transferred
           ? `<span class="qual-tag" style="background:#f3f4f6;color:#6b7280">調走・歷史保留</span>`
-          : ((restricted && staff.id === myStaffId && !window.AppCloud?.isAssistant()) ? `<span class="qual-tag" style="background:#dbeafe;color:#1e40af">本人可編輯</span>` : (!canEdit ? `<span style="font-size:10px;color:var(--muted)">（唯讀）</span>` : ""));
+          : ((restricted && staff.id === myStaffId && !window.AppCloud?.isAssistant() && !window.AppCloud?.isSupervisor?.()) ? `<span class="qual-tag" style="background:#dbeafe;color:#1e40af">本人可編輯</span>` : (!canEdit ? `<span style="font-size:10px;color:var(--muted)">（唯讀）</span>` : ""));
         const srcBadge = (rec.fromAcceptanceRecord ? `<span class="accept-src-tag">來自驗收資料</span>` : "")
           + (rec.fromDispatch ? `<span class="dispatch-src-tag" title="${esc((rec.dispatch?.crews || []).join("、"))}">來自派工</span>` : "")
           + (rec.nightShift ? `<span class="night-src-tag" title="${esc((rec.dispatch?.crews || []).join("、"))}">🌙 夜班</span>` : "");
@@ -1255,9 +1255,15 @@
       const banner = $("att-rbac-banner");
       if (!banner) return;
       const isAssistant = !!window.AppCloud?.isAssistant();
+      const isSupervisor = !!window.AppCloud?.isSupervisor?.();
       if (isAssistant) {
         banner.hidden = false;
         banner.innerHTML = `<span>📤 <strong>助理唯讀檢視模式：</strong>您可瀏覽每月出勤日曆與當日出勤狀態；助理帳號僅開放於「上傳工作」匯入施工資料與預先登錄驗收人員。</span>`;
+        return;
+      }
+      if (isSupervisor) {
+        banner.hidden = false;
+        banner.innerHTML = `<span>👁 <strong>上級長官唯讀檢視模式：</strong>您可瀏覽每月出勤日曆與當日出勤、工時、休假與驗收紀錄；上級長官帳號全站唯讀、無修改權限。</span>`;
         return;
       }
       const restricted = window.AppCloud?.isRestrictedInspector();

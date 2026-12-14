@@ -1,6 +1,9 @@
-# 每日派工工作台 V3.7.3
+# 每日派工工作台 V3.7.4
 
-每日派工 V3.7.3（團隊雲端版）：上傳台電施工資料 Excel、選擇施工日期與輪替第一位同仁，依契約順序和資格規則分配工作，並直接將台電圖號解碼為 TWD67 TM2 座標；政府電桿 CSV 僅補充桿號資料。
+每日派工 V3.7.4（團隊雲端版）：上傳台電施工資料 Excel、選擇施工日期與輪替第一位同仁，依契約順序和資格規則分配工作，並直接將台電圖號解碼為 TWD67 TM2 座標；政府電桿 CSV 僅補充桿號資料。
+- **V3.7.4 新增**：
+  - **上級長官（`supervisor`）全站唯讀角色與權限控管**：於 [supabase-schema.sql](supabase-schema.sql)、[version.js](version.js) 及各頁面（[attendance.html](attendance.html)、[daily.html](daily.html)、[upload.html](upload.html)、[tools.html](tools.html)）新增 `supervisor` 子角色，支援管理員於帳號管理建立、預先授權與核准上級長官帳號，登入後可瀏覽全站資料並鎖定唯讀不可修改。
+  - **每日工作「取消工作」標記與排版微調**：於 [daily.html](daily.html) 與 [version.js](version.js) 工作懸浮視窗新增取消工作勾選標記（刪除線提示並同步雲端 `cancelled` 狀態），同步調整檢驗員欄寬與備註置中排版。
 - **V3.7.3 新增**：
   - **上傳工作頁面「雲端已預存工作資料庫一覽」預設折疊收起**：於 [upload.html](upload.html) 第三項區塊改為預設摺疊顯示，保持頁面版面清爽並可隨時展開查看或清理雲端紀錄。
 - **V3.7.2 新增**：

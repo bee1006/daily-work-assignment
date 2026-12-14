@@ -64,7 +64,8 @@
 
     table.work-sheet-table{min-width:650px}
     .work-sheet-table .col-zone,.work-sheet-table .zone-cell{width:116px;white-space:nowrap}
-    .work-sheet-table .col-inspector,.work-sheet-table td:nth-child(2){width:115px;min-width:110px;white-space:nowrap}
+    .work-sheet-table .col-inspector,.work-sheet-table td:nth-child(2){width:84px;min-width:80px;white-space:nowrap}
+    .work-sheet-table .col-desc{min-width:185px}
     .work-sheet-table .col-time,.work-sheet-table .time-cell{width:140px;white-space:nowrap}
     .work-sheet-table .col-note,.work-sheet-table td:nth-child(5){width:96px;max-width:106px}
     .work-sheet-table .col-leave,.work-sheet-table .leave-cell{width:94px;min-width:88px;white-space:nowrap}
@@ -76,8 +77,8 @@
     .inspector-pending{font-weight:800;color:var(--excel-red);font-size:12px;white-space:nowrap}
     .inspector-select{
       border:1px solid transparent;background:transparent;font:inherit;font-weight:800;
-      color:var(--excel-blue);padding:3px 4px;border-radius:6px;cursor:pointer;text-align:center;
-      min-width:94px;max-width:none;width:auto;white-space:nowrap;
+      color:var(--excel-blue);padding:3px 2px;border-radius:6px;cursor:pointer;text-align:center;
+      min-width:72px;max-width:none;width:auto;white-space:nowrap;
     }
     .inspector-select:hover,.inspector-select:focus{border-color:var(--teal);background:#f0faf8;outline:none}
     .inspector-select.is-pending{color:var(--excel-red)}
@@ -86,7 +87,7 @@
     .cloud-save-status.ok{color:var(--teal)}
     .work-note-input{
       width:100%;min-width:68px;border:1px solid transparent;background:transparent;
-      font:inherit;font-size:12px;color:var(--ink);padding:4px 5px;border-radius:5px;
+      font:inherit;font-size:12px;color:var(--ink);padding:4px 5px;border-radius:5px;text-align:center;
     }
     .work-note-input:hover,.work-note-input:focus{border-color:var(--teal);background:#fff;outline:none}
     @media print{.work-note-input::placeholder{color:transparent}}
@@ -113,6 +114,11 @@
     .acc-fill-btn:hover{background:#7c3aed;border-color:#7c3aed;color:#fff}
     .transferred-tag{display:inline-block;margin-left:3px;padding:1px 5px;border-radius:4px;background:#f3f4f6;color:#6b7280;font-size:11px;font-weight:600}
     .support-tag{display:inline-block;margin-left:3px;padding:1px 5px;border-radius:4px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700}
+    .work-tip-cancel-label{display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(248,113,113,.45);background:rgba(220,38,38,.14);color:#fecaca;border-radius:5px;padding:2px 8px;font:700 11px inherit;cursor:pointer;user-select:none}
+    .work-tip-cancel-label:hover{background:rgba(220,38,38,.3);border-color:rgba(248,113,113,.75);color:#fff}
+    .work-cancel-cb{margin:0;cursor:pointer;accent-color:#ef4444}
+    .work-cancelled-tag{color:#dc2626;font-weight:800;margin-left:2px}
+    tr.is-cancelled td.work-desc-cell .work-text-body{text-decoration:line-through;color:#64748b}
     .support-list{display:grid;gap:7px;max-height:260px;overflow-y:auto}
     .support-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;background:#f8fbfc;border:1px solid var(--line);border-radius:9px}
     .support-row strong{font-size:13.5px;color:var(--navy)}
@@ -249,7 +255,7 @@
       <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7.3</span>
+      <span class="app-ver-badge">V3.7.4</span>
     </nav>
   </header>
 
@@ -626,6 +632,8 @@
 
       const restricted = !!window.AppCloud?.isRestrictedInspector();
       const isAssistant = !!window.AppCloud?.isAssistant();
+      const isSupervisor = !!window.AppCloud?.isSupervisor?.();
+      const isReadOnly = isAssistant || isSupervisor;
       const isInspectorOnly = !!window.AppCloud?.isInspector?.();
       const isAdmin = !!window.AppCloud?.isAdmin?.();
       const rbacBanner = $("daily-rbac-banner");
@@ -633,6 +641,9 @@
         if (isAssistant) {
           rbacBanner.hidden = false;
           rbacBanner.innerHTML = `<span>📤 <strong>助理唯讀檢視模式：</strong>您可預覽每日工作總表與未來施工資料；匯入施工資料與預先登錄驗收人員請前往 <a href="upload.html" style="color:#087f78;font-weight:800">上傳工作</a> 頁面操作。</span>`;
+        } else if (isSupervisor) {
+          rbacBanner.hidden = false;
+          rbacBanner.innerHTML = `<span>👁 <strong>上級長官唯讀檢視模式：</strong>您可檢視每日工作、詳細內容、驗收紀錄與匯出 Excel 總表；上級長官帳號無修改權限。</span>`;
         } else if (restricted) {
           rbacBanner.hidden = false;
           rbacBanner.innerHTML = `<span>👤 <strong>檢驗員模式：</strong>左表檢驗員指派為唯讀；您可填寫左表「備註」及管理右表「檢驗員驗收紀錄」，完成後點選「☁ 儲存變更到雲端」同步。</span>`;
@@ -642,10 +653,10 @@
       }
       $("goto-edit-dispatch").textContent = restricted ? "查看派工任務卡片" : "✎ 回派工任務調整";
       $("goto-edit-dispatch").hidden = isInspectorOnly || isAssistant;
-      if ($("banner-dispatch-links")) $("banner-dispatch-links").hidden = isInspectorOnly;
-      $("weather-select").disabled = isAssistant;
-      $("cloud-save-daily").hidden = isAssistant;
-      $("accept-form").hidden = isAssistant;
+      if ($("banner-dispatch-links")) $("banner-dispatch-links").hidden = isInspectorOnly || isSupervisor;
+      $("weather-select").disabled = isReadOnly;
+      $("cloud-save-daily").hidden = isReadOnly;
+      $("accept-form").hidden = isReadOnly;
       if ($("open-precreate-btn")) $("open-precreate-btn").hidden = !isAdmin;
       if ($("open-support-btn")) $("open-support-btn").hidden = !isAdmin;
       if ($("banner-precreate-btn")) $("banner-precreate-btn").hidden = !isAdmin;
@@ -746,6 +757,7 @@
           absorbedPre: absorbed,
           rawDescriptions: (item.fullDescriptions?.length ? item.fullDescriptions : teamJobs.map(j => j.description || j.workSummary)).filter(Boolean),
           rawLocations: (item.locations?.length ? item.locations : teamJobs.map(j => j.location)).filter(Boolean),
+          cancelled: Boolean(item.cancelled),
           empty: false
         };
       };
@@ -835,6 +847,12 @@
             }
           }
           const workText = r.desc || r.method;
+          const workContentHtml = r.cancelled
+            ? `<span class="work-text-body">${esc(workText)}</span><span class="work-cancelled-tag">(取消)</span>`
+            : esc(workText);
+          const tipDetail = r.fullDetail
+            ? (r.cancelled && !String(r.fullDetail).endsWith("(取消)") ? `${r.fullDetail}(取消)` : r.fullDetail)
+            : "";
           let extraBadges = "";
           if (r.preCreated) {
             const statusBadge = r.preStatus === "needs_align"
@@ -855,12 +873,12 @@
           const noteVal = hasCustomNote ? workNotes[r.noteKey] : (r.foreman || "");
           const notePlaceholder = r.foreman ? `領班：${r.foreman}` : "";
           return `
-            <tr class="${r.empty ? "empty-row" : ""}">
+            <tr class="${r.empty ? "empty-row" : (r.cancelled ? "is-cancelled" : "")}">
               <td class="zone-cell${r.bClass ? " zone-b" : ""}">${esc(r.label)}</td>
               ${inspectorHtml}
-              <td class="text-left${r.fullDetail ? " work-desc-cell" : ""}"${r.fullDetail ? ` data-row-key="${esc(r.noteKey)}" data-full-detail="${esc(r.fullDetail)}"` : ""}>${esc(workText)}${extraBadges}</td>
+              <td class="text-left${tipDetail ? " work-desc-cell" : ""}"${tipDetail ? ` data-row-key="${esc(r.noteKey)}" data-full-detail="${esc(tipDetail)}"` : ""}>${workContentHtml}${extraBadges}</td>
               <td class="time-cell${isNightTime(r.time) ? " time-night" : ""}">${esc(r.time)}</td>
-              <td><input type="text" class="work-note-input" data-note-key="${esc(r.noteKey)}" value="${esc(noteVal)}" placeholder="${esc(notePlaceholder)}" aria-label="備註"${isAssistant ? " disabled" : ""}></td>
+              <td><input type="text" class="work-note-input" data-note-key="${esc(r.noteKey)}" value="${esc(noteVal)}" placeholder="${esc(notePlaceholder)}" aria-label="備註"${isReadOnly ? " disabled" : ""}></td>
               ${leaveHtml}
             </tr>
           `;
@@ -983,13 +1001,15 @@
       }
 
       const isAssistant = !!window.AppCloud?.isAssistant();
+      const isSupervisor = !!window.AppCloud?.isSupervisor?.();
+      const isReadOnly = isAssistant || isSupervisor;
       const totalCount = list.length + syncedRows.length;
       $("accept-count-meta").textContent = (list.length && syncedRows.length)
         ? `共 ${totalCount} 筆（含出勤同步 ${syncedRows.length}）`
         : `${totalCount} 筆`;
       const tbody = $("acceptance-tbody");
       if (!totalCount) {
-        tbody.innerHTML = `<tr class="empty-row"><td colspan="5" style="padding:18px">${isAssistant ? "本日尚無驗收紀錄（助理請至「上傳工作」頁面預登）" : "本日尚無驗收紀錄（可於下方新增）"}</td></tr>`;
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="5" style="padding:18px">${isAssistant ? "本日尚無驗收紀錄（助理請至「上傳工作」頁面預登）" : (isSupervisor ? "本日尚無驗收紀錄" : "本日尚無驗收紀錄（可於下方新增）")}</td></tr>`;
         return;
       }
       const formalHtml = list.map((rec, idx) => {
@@ -1004,7 +1024,7 @@
           <td>${esc(rec.batch)}</td>
           <td class="inspector-cell">${staffHtml}</td>
           <td class="note-red">${esc(rec.note)}</td>
-          <td class="del-col">${isAssistant ? "" : `<button type="button" class="del-x" data-acc-del="${idx}" title="移除">×</button>`}</td>
+          <td class="del-col">${isReadOnly ? "" : `<button type="button" class="del-x" data-acc-del="${idx}" title="移除">×</button>`}</td>
         </tr>
       `;
       }).join("");
@@ -1014,7 +1034,7 @@
           <td style="color:var(--muted)">—</td>
           <td class="inspector-cell">${esc(rec.staff)}${rec.transferred ? `<span class="transferred-tag">（調走）</span>` : ""}</td>
           <td style="color:#6d28d9;font-size:12px">${esc(rec.note)}</td>
-          <td class="del-col">${(isAssistant || rec.transferred) ? "" : `<button type="button" class="acc-fill-btn" data-pick-inspector="${esc(rec.staff)}" title="補填工區與批號">＋</button>`}</td>
+          <td class="del-col">${(isReadOnly || rec.transferred) ? "" : `<button type="button" class="acc-fill-btn" data-pick-inspector="${esc(rec.staff)}" title="補填工區與批號">＋</button>`}</td>
         </tr>
       `).join("");
       tbody.innerHTML = formalHtml + syncHtml;
@@ -1133,12 +1153,20 @@
         const info = contractShortLabel(item.contract);
         const times = (item.times || []).filter(Boolean).join("、");
         const { fullDetail } = resolveItemDescriptions(item, rawJobsByTeam);
-        const detail = fullDetail || item.crew || "";
-        const header = `【${info.label}】${times ? `（${times}）` : ""}`;
+        const rawDetail = fullDetail || item.crew || "";
+        const isCancelled = Boolean(item.cancelled);
+        const detail = (isCancelled && rawDetail && !rawDetail.endsWith("(取消)"))
+          ? `${rawDetail}(取消)`
+          : rawDetail;
+        const headerBase = `【${info.label}】${times ? `（${times}）` : ""}`;
+        const header = (isCancelled && !detail && !headerBase.endsWith("(取消)"))
+          ? `${headerBase}(取消)`
+          : headerBase;
         return {
           header,
           detail,
           isNight: isNightTime(times),
+          isCancelled,
           text: detail ? `${header}\n${detail}` : header
         };
       };
@@ -1533,7 +1561,7 @@
     $("export-excel-btn").addEventListener("click", exportDailyExcel);
 
     $("accept-hint").addEventListener("click", e => {
-      if (window.AppCloud?.isAssistant()) return;
+      if (window.AppCloud?.isAssistant() || window.AppCloud?.isSupervisor?.()) return;
       const chip = e.target.closest("button[data-pick-inspector]");
       if (chip) {
         $("acc-staff").value = chip.dataset.pickInspector;
@@ -1543,7 +1571,7 @@
 
     $("accept-form").addEventListener("submit", async e => {
       e.preventDefault();
-      if (window.AppCloud?.isAssistant()) return;
+      if (window.AppCloud?.isAssistant() || window.AppCloud?.isSupervisor?.()) return;
       const zone = $("acc-zone").value.trim();
       if (!zone) return;
       const dateAtSubmit = currentDate;
@@ -1585,7 +1613,7 @@
     });
 
     $("acceptance-tbody").addEventListener("click", async e => {
-      if (window.AppCloud?.isAssistant()) return;
+      if (window.AppCloud?.isAssistant() || window.AppCloud?.isSupervisor?.()) return;
       const pickBtn = e.target.closest("button[data-pick-inspector]");
       if (pickBtn) {
         $("acc-staff").value = pickBtn.dataset.pickInspector;
@@ -1647,7 +1675,12 @@
         if (dayWork?.items) {
           for (const it of dayWork.items) {
             const resolvedName = it.staffName || (it.staffId ? (nameLookup.get(it.staffId) || null) : null);
-            assignments[`${it.contract}|||${it.crew}`] = { staffId: it.staffId || null, staffName: resolvedName, manual: !!it.manual };
+            assignments[`${it.contract}|||${it.crew}`] = {
+              staffId: it.staffId || null,
+              staffName: resolvedName,
+              manual: !!it.manual,
+              ...(it.cancelled ? { cancelled: true } : {})
+            };
           }
         }
 
@@ -1685,7 +1718,7 @@
     // 左表各列備註即時同步至 daily_work_notes；檢驗員指派變更僅限管理員（同步寫回雲端）
     $("daily-work-tbody").addEventListener("change", async e => {
       if (e.target.matches("input[data-note-key]")) {
-        if (window.AppCloud?.isAssistant()) return;
+        if (window.AppCloud?.isAssistant() || window.AppCloud?.isSupervisor?.()) return;
         const inp = e.target;
         const dateAtChange = currentDate;
         if (window.AppCloud?.isLoggedIn()) {
@@ -1737,7 +1770,12 @@
       const allCache = loadJson("dispatch-session-cache-v1", {});
       if (allCache[dateAtChange]) {
         if (!allCache[dateAtChange].assignments) allCache[dateAtChange].assignments = {};
-        allCache[dateAtChange].assignments[teamKey] = { staffId: item.staffId, staffName: item.staffName, manual: true };
+        allCache[dateAtChange].assignments[teamKey] = {
+          staffId: item.staffId,
+          staffName: item.staffName,
+          manual: true,
+          ...(item.cancelled ? { cancelled: true } : {})
+        };
         localStorage.setItem("dispatch-session-cache-v1", JSON.stringify(allCache));
       }
 
@@ -1757,7 +1795,7 @@
 
     // 即時儲存各列備註（保留空字串以區分刻意清除領班預設值）
     $("daily-work-tbody").addEventListener("input", e => {
-      if (window.AppCloud?.isAssistant()) return;
+      if (window.AppCloud?.isAssistant() || window.AppCloud?.isSupervisor?.()) return;
       const inp = e.target.closest("input[data-note-key]");
       if (!inp) return;
       const allNotes = loadJson("dispatch-work-notes-v1", {});
@@ -1855,20 +1893,24 @@
         if (pinnedTooltipCell && pinnedDate !== date) unpinAndHideTooltip();
       };
       const renderTooltipContent = (detail, pinned, rowKey = "") => {
-        const adminCanDelete = Boolean(pinned && rowKey && window.AppCloud?.isAdmin?.());
+        const adminCanEdit = Boolean(pinned && rowKey && window.AppCloud?.isAdmin?.());
         const rowObj = rowKey ? window.__dailyRenderedRowsByKey?.get(rowKey) : null;
         const subJobs = Array.isArray(rowObj?.subJobs) ? rowObj.subJobs : [];
+        let cancelTipHtml = "";
         let delTeamBtnHtml = "";
-        if (adminCanDelete) {
+        if (adminCanEdit) {
+          if (rowObj && Number(rowObj.origIdx) >= 0) {
+            cancelTipHtml = `<label class="work-tip-cancel-label" title="勾選標記此筆工程今日取消"><input type="checkbox" class="work-cancel-cb" data-tip-cancel-idx="${rowObj.origIdx}"${rowObj.cancelled ? " checked" : ""}> 取消</label>`;
+          }
           const delLabel = subJobs.length > 1 ? `🗑 刪除整列(${subJobs.length}筆)` : "🗑 刪除此筆";
           delTeamBtnHtml = `<button type="button" class="work-tip-btn danger" data-tip-del-team="1">${delLabel}</button>`;
         }
         const head = pinned
-          ? `<span>📌 詳細工作內容（已固定）</span><span class="work-tip-btns"><button type="button" class="work-tip-btn" data-tip-copy="1">複製</button>${delTeamBtnHtml}<button type="button" class="work-tip-btn" data-tip-close="1" aria-label="關閉">✕</button></span>`
+          ? `<span>📌 詳細工作內容（已固定）</span><span class="work-tip-btns">${cancelTipHtml}<button type="button" class="work-tip-btn" data-tip-copy="1">複製</button>${delTeamBtnHtml}<button type="button" class="work-tip-btn" data-tip-close="1" aria-label="關閉">✕</button></span>`
           : `<span>📋 詳細工作內容</span><span class="work-tip-hint">點擊可固定選取</span>`;
 
         let bodyHtml = esc(detail);
-        if (adminCanDelete && subJobs.length > 1) {
+        if (adminCanEdit && subJobs.length > 1) {
           bodyHtml = subJobs.map((sub, idx) => `
             <div class="work-tip-subitem">
               <div class="work-tip-subhead">
@@ -1940,7 +1982,7 @@
         }
       });
       $("daily-work-tbody").addEventListener("click", e => {
-        if (e.target.closest("button, select, input")) return;
+        if (e.target.closest("button, select, input, .pre-badge, .pre-op-btn")) return;
         const cell = e.target.closest("td[data-full-detail]");
         if (!cell) return;
         if (pinnedTooltipCell === cell) unpinAndHideTooltip();
@@ -1949,6 +1991,67 @@
       document.addEventListener?.("mousedown", e => {
         tipMouseDownInside = !!(workTooltip.contains?.(e.target));
       }, true);
+      workTooltip.addEventListener("change", async e => {
+        const cb = e.target?.closest?.("input.work-cancel-cb[data-tip-cancel-idx]");
+        if (!cb) return;
+        if (!window.AppCloud?.isAdmin?.()) {
+          cb.checked = !cb.checked;
+          return;
+        }
+        const idx = Number(cb.dataset.tipCancelIdx);
+        const targetDate = pinnedDate || currentDate;
+        const allDailyWork = loadJson("dispatch-daily-work-v1", {});
+        const dayWork = allDailyWork[targetDate];
+        if (!dayWork || !dayWork.items?.[idx]) return;
+
+        const item = dayWork.items[idx];
+        const nextCancelled = Boolean(cb.checked);
+        item.cancelled = nextCancelled;
+        dayWork.updatedAt = new Date().toISOString();
+        localStorage.setItem("dispatch-daily-work-v1", JSON.stringify(allDailyWork));
+
+        const teamKey = `${item.contract}|||${item.crew}`;
+        const allCache = loadJson("dispatch-session-cache-v1", {});
+        if (allCache[targetDate]) {
+          if (!allCache[targetDate].assignments) allCache[targetDate].assignments = {};
+          const prevAsg = allCache[targetDate].assignments[teamKey] || {};
+          allCache[targetDate].assignments[teamKey] = {
+            staffId: item.staffId || prevAsg.staffId || null,
+            staffName: item.staffName || prevAsg.staffName || null,
+            manual: item.manual ?? !!prevAsg.manual,
+            ...(nextCancelled ? { cancelled: true } : {})
+          };
+          localStorage.setItem("dispatch-session-cache-v1", JSON.stringify(allCache));
+        }
+
+        renderPage();
+        if (pinnedRowKey && !workTooltip.hidden) {
+          const updatedRow = window.__dailyRenderedRowsByKey?.get(pinnedRowKey);
+          const baseDetail = updatedRow?.fullDetail || String(pinnedDetail || "").replace(/\(取消\)$/, "");
+          pinnedDetail = (nextCancelled && baseDetail && !baseDetail.endsWith("(取消)"))
+            ? `${baseDetail}(取消)`
+            : baseDetail;
+          renderTooltipContent(pinnedDetail, true, pinnedRowKey);
+          const newCell = Array.from(document.querySelectorAll?.("#daily-work-tbody td[data-row-key]") || [])
+            .find(td => td.dataset?.rowKey === pinnedRowKey) || null;
+          if (newCell) {
+            pinnedTooltipCell = newCell;
+            newCell.classList?.add?.("is-pinned-cell");
+          }
+        }
+
+        if (window.AppCloud?.isLoggedIn()) {
+          setDailyCloudStatus(nextCancelled ? "正在同步取消標記至雲端…" : "正在同步恢復施工狀態至雲端…", "");
+          const { error } = await syncDailyDispatchToCloud(targetDate);
+          if (error) {
+            setDailyCloudStatus(`雲端同步失敗：${error.message}`, "error");
+          } else {
+            setDailyCloudStatus(nextCancelled ? "✓ 已標記取消並同步至雲端" : "✓ 已恢復施工並同步至雲端", "ok");
+          }
+        } else {
+          setDailyCloudStatus(nextCancelled ? "已標記取消（尚未同步雲端）" : "已恢復施工（尚未同步雲端）", "");
+        }
+      });
       workTooltip.addEventListener("click", async e => {
         if (e.target?.closest?.("[data-tip-close]")) {
           unpinAndHideTooltip();
