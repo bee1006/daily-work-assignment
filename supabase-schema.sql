@@ -934,3 +934,73 @@ from (values
   ('support-4', '蕭智璋', 4)
 ) as v(id, name, sort_order)
 where not exists (select 1 from public.support_staff);
+
+-- 12. Overtime Rotation (常用功能：加班順序輪替與累計次數)
+create table if not exists public.overtime_rotation (
+  id text primary key default 'default',
+  cycle_label text not null default '12月19日',
+  since_label text not null default '20251220起統計',
+  members jsonb not null default '[]'::jsonb,
+  current_order jsonb not null default '[]'::jsonb,
+  last_order jsonb not null default '[]'::jsonb,
+  last_worked jsonb not null default '{}'::jsonb,
+  pending_worked jsonb not null default '{}'::jsonb,
+  history jsonb not null default '[]'::jsonb,
+  updated_by uuid references auth.users(id) on delete set null default auth.uid(),
+  updated_by_name text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists overtime_rotation_updated_by_idx
+  on public.overtime_rotation (updated_by);
+
+alter table public.overtime_rotation enable row level security;
+
+drop policy if exists "Team reads overtime rotation" on public.overtime_rotation;
+create policy "Team reads overtime rotation"
+  on public.overtime_rotation for select to authenticated
+  using ((select public.is_approved()) and not (select public.is_assistant()));
+
+drop policy if exists "Admins insert overtime rotation" on public.overtime_rotation;
+create policy "Admins insert overtime rotation"
+  on public.overtime_rotation for insert to authenticated
+  with check ((select public.is_admin()));
+
+drop policy if exists "Admins update overtime rotation" on public.overtime_rotation;
+create policy "Admins update overtime rotation"
+  on public.overtime_rotation for update to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+drop policy if exists "Admins delete overtime rotation" on public.overtime_rotation;
+create policy "Admins delete overtime rotation"
+  on public.overtime_rotation for delete to authenticated
+  using ((select public.is_admin()));
+
+grant select, insert, update, delete on public.overtime_rotation to authenticated;
+
+insert into public.overtime_rotation (
+  id,
+  cycle_label,
+  since_label,
+  members,
+  current_order,
+  last_order,
+  last_worked,
+  pending_worked,
+  history,
+  updated_at
+)
+values (
+  'default',
+  '12月19日',
+  '20251220起統計',
+  '[{"name":"張德忠","count":25},{"name":"羅俊麟","count":21},{"name":"黃偉均","count":19},{"name":"吳東穎","count":24},{"name":"楊捷先","count":24},{"name":"陳宗偉","count":22},{"name":"余中仁","count":23},{"name":"許文愷","count":1}]'::jsonb,
+  '["黃偉均","張德忠","吳東穎","許文愷","陳宗偉","楊捷先","羅俊麟","余中仁"]'::jsonb,
+  '["許文愷","陳宗偉","黃偉均","楊捷先","羅俊麟","余中仁","張德忠","吳東穎"]'::jsonb,
+  '{"許文愷":true,"陳宗偉":true,"楊捷先":true,"羅俊麟":true,"余中仁":true}'::jsonb,
+  '{}'::jsonb,
+  '[]'::jsonb,
+  '2026-12-15T12:11:00Z'::timestamptz
+)
+on conflict (id) do nothing;

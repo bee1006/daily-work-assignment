@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.7.5";
+  window.APP_VERSION = "V3.8";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -1933,6 +1933,182 @@
     saveJson(SUPPORT_STAFF_STORAGE_KEY, nextWrap);
     notifyListeners("support_staff_updated");
     return { ...nextWrap, error: null };
+  }
+
+  const OVERTIME_ROTATION_STORAGE_KEY = "dispatch-overtime-rotation-v1";
+  const DEFAULT_OVERTIME_ROTATION = {
+    id: "default",
+    cycleLabel: "12月19日",
+    sinceLabel: "20251220起統計",
+    members: [
+      { name: "張德忠", count: 25 },
+      { name: "羅俊麟", count: 21 },
+      { name: "黃偉均", count: 19 },
+      { name: "吳東穎", count: 24 },
+      { name: "楊捷先", count: 24 },
+      { name: "陳宗偉", count: 22 },
+      { name: "余中仁", count: 23 },
+      { name: "許文愷", count: 1 }
+    ],
+    lastOrder: ["許文愷", "陳宗偉", "黃偉均", "楊捷先", "羅俊麟", "余中仁", "張德忠", "吳東穎"],
+    lastWorked: { "許文愷": true, "陳宗偉": true, "楊捷先": true, "羅俊麟": true, "余中仁": true },
+    currentOrder: ["黃偉均", "張德忠", "吳東穎", "許文愷", "陳宗偉", "楊捷先", "羅俊麟", "余中仁"],
+    pendingWorked: {},
+    history: [],
+    updatedAt: "2026-12-15T12:11:00Z",
+    updatedByName: ""
+  };
+
+  function normalizeOvertimeRotation(raw) {
+    const src = (raw && typeof raw === "object") ? raw : {};
+    const rawMembers = Array.isArray(src.members) ? src.members : DEFAULT_OVERTIME_ROTATION.members;
+    const seen = new Set();
+    const members = [];
+    for (const m of rawMembers) {
+      const name = String(m?.name || "").trim();
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      const num = Number(m?.count);
+      members.push({ name, count: Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0 });
+    }
+    const memberSet = new Set(members.map(m => m.name));
+    const normOrder = (arr, fallback) => {
+      const list = Array.isArray(arr) ? arr : fallback;
+      const out = [];
+      const used = new Set();
+      for (const n of list) {
+        const name = String(n || "").trim();
+        if (!name || used.has(name) || !memberSet.has(name)) continue;
+        used.add(name);
+        out.push(name);
+      }
+      for (const m of members) {
+        if (!used.has(m.name)) {
+          used.add(m.name);
+          out.push(m.name);
+        }
+      }
+      return out;
+    };
+    const normFlagMap = obj => {
+      const out = {};
+      if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+        for (const [k, v] of Object.entries(obj)) {
+          const name = String(k || "").trim();
+          if (v && memberSet.has(name)) out[name] = true;
+        }
+      }
+      return out;
+    };
+    const currentOrder = normOrder(src.currentOrder ?? src.current_order, DEFAULT_OVERTIME_ROTATION.currentOrder);
+    const lastOrderRaw = Array.isArray(src.lastOrder ?? src.last_order) ? (src.lastOrder ?? src.last_order) : DEFAULT_OVERTIME_ROTATION.lastOrder;
+    const lastOrder = [];
+    const lastSeen = new Set();
+    for (const n of lastOrderRaw) {
+      const name = String(n || "").trim();
+      if (name && !lastSeen.has(name)) {
+        lastSeen.add(name);
+        lastOrder.push(name);
+      }
+    }
+    const rawLastWorked = src.lastWorked ?? src.last_worked;
+    const lastWorked = {};
+    if (rawLastWorked && typeof rawLastWorked === "object" && !Array.isArray(rawLastWorked)) {
+      for (const [k, v] of Object.entries(rawLastWorked)) {
+        const name = String(k || "").trim();
+        if (v && name) lastWorked[name] = true;
+      }
+    }
+    const pendingWorked = normFlagMap(src.pendingWorked ?? src.pending_worked);
+    const history = Array.isArray(src.history) ? src.history.slice(0, 60) : [];
+    return {
+      id: "default",
+      cycleLabel: String(src.cycleLabel ?? src.cycle_label ?? DEFAULT_OVERTIME_ROTATION.cycleLabel).trim() || DEFAULT_OVERTIME_ROTATION.cycleLabel,
+      sinceLabel: String(src.sinceLabel ?? src.since_label ?? DEFAULT_OVERTIME_ROTATION.sinceLabel).trim() || DEFAULT_OVERTIME_ROTATION.sinceLabel,
+      members,
+      currentOrder,
+      lastOrder,
+      lastWorked,
+      pendingWorked,
+      history,
+      updatedAt: String(src.updatedAt ?? src.updated_at ?? DEFAULT_OVERTIME_ROTATION.updatedAt),
+      updatedByName: String(src.updatedByName ?? src.updated_by_name ?? "").trim()
+    };
+  }
+
+  function readLocalOvertimeRotation() {
+    try {
+      const raw = localStorage.getItem(OVERTIME_ROTATION_STORAGE_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return normalizeOvertimeRotation(parsed);
+        }
+      }
+    } catch (_) {}
+    return normalizeOvertimeRotation(DEFAULT_OVERTIME_ROTATION);
+  }
+
+  async function fetchOvertimeRotation() {
+    if (isAssistant()) {
+      return { data: null, error: { message: "僅限檢驗員與管理員可使用加班順序。" } };
+    }
+    if (!cloudState.supabase || !cloudState.user || !isApproved()) {
+      return { data: readLocalOvertimeRotation(), error: null };
+    }
+    const { data, error } = await cloudState.supabase
+      .from("overtime_rotation")
+      .select("id,cycle_label,since_label,members,current_order,last_order,last_worked,pending_worked,history,updated_by_name,updated_at")
+      .eq("id", "default")
+      .maybeSingle();
+    if (error) {
+      console.warn("讀取 overtime_rotation 失敗:", error.message);
+      return { data: readLocalOvertimeRotation(), error };
+    }
+    const normalized = data ? normalizeOvertimeRotation(data) : normalizeOvertimeRotation(DEFAULT_OVERTIME_ROTATION);
+    saveJson(OVERTIME_ROTATION_STORAGE_KEY, normalized);
+    return { data: normalized, error: null };
+  }
+
+  async function saveOvertimeRotation(nextState) {
+    if (!isAdmin()) {
+      return { data: null, error: { message: "僅限管理員可更新加班順序。" } };
+    }
+    const nowIso = new Date().toISOString();
+    const updaterName = getMyStaffName() || cloudState.profile?.display_name || formatUserDisplay(cloudState.user?.email) || "管理員";
+    const normalized = normalizeOvertimeRotation({
+      ...(nextState || {}),
+      updatedAt: nowIso,
+      updatedByName: updaterName
+    });
+    if (cloudState.supabase && cloudState.user) {
+      const { data, error } = await cloudState.supabase
+        .from("overtime_rotation")
+        .upsert({
+          id: "default",
+          cycle_label: normalized.cycleLabel,
+          since_label: normalized.sinceLabel,
+          members: normalized.members,
+          current_order: normalized.currentOrder,
+          last_order: normalized.lastOrder,
+          last_worked: normalized.lastWorked,
+          pending_worked: normalized.pendingWorked,
+          history: normalized.history,
+          updated_by: cloudState.user.id,
+          updated_by_name: updaterName,
+          updated_at: nowIso
+        }, { onConflict: "id" })
+        .select("id,cycle_label,since_label,members,current_order,last_order,last_worked,pending_worked,history,updated_by_name,updated_at")
+        .single();
+      if (error) return { data: null, error };
+      const saved = normalizeOvertimeRotation(data);
+      saveJson(OVERTIME_ROTATION_STORAGE_KEY, saved);
+      notifyListeners("overtime_updated");
+      return { data: saved, error: null };
+    }
+    saveJson(OVERTIME_ROTATION_STORAGE_KEY, normalized);
+    notifyListeners("overtime_updated");
+    return { data: normalized, error: null };
   }
 
   async function saveWorkNoteRow(workDate, teamKey, note) {
@@ -4049,6 +4225,8 @@
     fetchAnnouncements,
     upsertAnnouncement,
     deleteAnnouncement,
+    fetchOvertimeRotation,
+    saveOvertimeRotation,
     getSupportStaff,
     fetchSupportStaff,
     addSupportStaff,

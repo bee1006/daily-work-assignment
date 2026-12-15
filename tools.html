@@ -144,6 +144,66 @@
     .ann-modal-foot{padding:13px 20px;border-top:1px solid var(--line);background:#f8fbfc;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .ann-modal-btns{display:flex;gap:8px;margin-left:auto}
 
+    /* Overtime rotation tab */
+    .ot-toolbar{display:grid;gap:12px}
+    .ot-toolbar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .ot-meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .ot-pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;padding:6px 12px;border-radius:20px;background:#eef5f6;color:var(--navy);border:1px solid #d5e4e8}
+    .ot-pill.accent{background:#fef3c7;color:#92400e;border-color:#fde68a}
+    .ot-updated-tag{font-size:12.5px;color:#526673;font-weight:700}
+    .ot-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .ot-actions[hidden]{display:none}
+    .btn-ot-rotate{border:0;border-radius:10px;background:#146c43;color:#fff;padding:10px 16px;font:800 14px inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(20,108,67,.22);transition:.15s}
+    .btn-ot-rotate:hover:not(:disabled){background:#0f5132}
+    .btn-ot-rotate:disabled,.btn-secondary:disabled{opacity:.48;cursor:not-allowed}
+    .ot-grid{display:grid;grid-template-columns:minmax(310px,0.92fr) minmax(360px,1.08fr);gap:18px;align-items:start;margin-bottom:18px}
+    .ot-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px 20px;overflow:hidden}
+    .ot-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+    .ot-card-head h2{margin:0;font-size:16.5px;color:var(--navy)}
+    .ot-card-sub{font-size:12px;color:var(--muted);font-weight:700}
+    .ot-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+    table.ot-table{width:100%;border-collapse:collapse;font-size:14.5px;text-align:center}
+    table.ot-table th,table.ot-table td{padding:9px 10px;border-bottom:1px solid #e6edf0;border-right:1px solid #eef3f5;vertical-align:middle}
+    table.ot-table th:last-child,table.ot-table td:last-child{border-right:0}
+    table.ot-table tr:last-child td{border-bottom:0}
+    table.ot-table thead th{background:#f4f8fa;color:var(--navy);font-weight:800;font-size:13px;white-space:nowrap}
+    table.ot-table thead th.ot-week-col{background:#f59e0b;color:#111827;font-size:13.5px}
+    table.ot-table td.ot-week-cell{background:#fef08a;color:#111827;font-weight:800}
+    table.ot-table tbody tr:hover td:not(.ot-week-cell){background:#fafcfd}
+    .ot-rank-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef5f6;color:var(--navy);font-size:12px;font-weight:800}
+    .ot-rank-num.top1{background:#fde047;color:#713f12}
+    .ot-check-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px;border-radius:18px;border:1px solid #cbd5e1;background:#fff;color:#475569;font:700 13px inherit;cursor:pointer;user-select:none;transition:.12s}
+    .ot-check-pill:hover{border-color:var(--teal);color:var(--teal)}
+    .ot-check-pill.checked{background:#dcfce7;border-color:#16a34a;color:#166534}
+    .ot-check-pill input{width:15px;height:15px;margin:0;accent-color:#15803d;cursor:pointer}
+    .ot-badge-yes{display:inline-block;padding:2px 10px;border-radius:12px;background:#dcfce7;color:#166534;font-size:12.5px;font-weight:800}
+    .ot-badge-no{color:#94a3b8;font-size:13px}
+    .ot-pending-tag{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:10px;background:#146c43;color:#fff;font-size:11px;font-weight:800;vertical-align:middle}
+    .ot-count-num{font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+    .ot-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12.5px;color:#526673;flex-wrap:wrap}
+    .ot-link-btn{border:0;background:none;color:var(--teal);font:700 12.5px inherit;cursor:pointer;padding:2px 4px}
+    .ot-link-btn:hover{text-decoration:underline}
+    .ot-history-list{display:grid;gap:10px}
+    .ot-history-item{border:1px solid #e2eaee;border-radius:12px;padding:12px 14px;background:#fbfdfd;display:grid;gap:6px}
+    .ot-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--navy)}
+    .ot-history-meta{font-size:12px;color:#64748b;font-weight:600}
+    .ot-history-detail{font-size:13px;color:#334155;line-height:1.55}
+    .ot-manage-add{display:flex;gap:8px;flex-wrap:wrap;align-items:end;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+    .ot-manage-add .ann-field{flex:1 1 150px}
+    .ot-manage-list{display:grid;gap:8px;max-height:320px;overflow-y:auto;padding-right:2px}
+    .ot-manage-row{display:grid;grid-template-columns:34px 1fr 94px auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#f8fbfc}
+    .ot-manage-row strong{font-size:14.5px;color:var(--navy)}
+    .ot-manage-row input{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:700 14px inherit;text-align:center}
+    .ot-manage-ops{display:flex;gap:4px;align-items:center}
+    .ot-mini-btn{border:1px solid var(--line);background:#fff;color:#425966;border-radius:7px;padding:5px 8px;font:700 12px inherit;cursor:pointer}
+    .ot-mini-btn:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+    .ot-mini-btn:disabled{opacity:.4;cursor:not-allowed}
+    .ot-mini-btn.danger:hover{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
+
+    @media(max-width:900px){
+      .ot-grid{grid-template-columns:1fr}
+    }
+
     @media(max-width:640px){
       header{padding:14px 16px;flex-direction:column;align-items:flex-start}
       main{padding:0 12px 44px;margin-top:16px}
@@ -169,7 +229,7 @@
       <a class="current" href="tools.html" aria-current="page">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7.5</span>
+      <span class="app-ver-badge">V3.8</span>
     </nav>
   </header>
 
@@ -178,12 +238,13 @@
       <div>
         <div class="eyebrow">TOOLS · COMMON UTILITIES</div>
         <h1>常用功能</h1>
-        <p>公告事項與開會紀錄快速搜尋、契約查詢與資料下載。</p>
+        <p>公告事項與開會紀錄快速搜尋、加班順序輪替、契約查詢與資料下載。</p>
       </div>
     </div>
 
     <div class="tools-tabs" id="tools-tabs" role="tablist" aria-label="常用功能分類">
       <button type="button" class="tools-tab active" data-tab="announcements" role="tab" aria-selected="true" aria-controls="panel-announcements">📢 公告事項</button>
+      <button type="button" class="tools-tab" data-tab="overtime" role="tab" aria-selected="false" aria-controls="panel-overtime">⏱ 加班順序</button>
       <button type="button" class="tools-tab" data-tab="contracts" role="tab" aria-selected="false" aria-controls="panel-contracts">📑 契約查詢 <span class="tab-badge">預留</span></button>
       <button type="button" class="tools-tab" data-tab="downloads" role="tab" aria-selected="false" aria-controls="panel-downloads">📁 資料下載 <span class="tab-badge">預留</span></button>
     </div>
@@ -217,6 +278,83 @@
       </div>
 
       <div class="ann-list" id="ann-list"></div>
+    </section>
+
+    <section id="panel-overtime" role="tabpanel" aria-label="加班順序" hidden>
+      <div class="card ot-toolbar">
+        <div class="ot-toolbar-top">
+          <div class="ot-meta-row">
+            <span class="ot-pill accent" id="ot-cycle-pill">📅 12月19日</span>
+            <span class="ot-pill" id="ot-since-pill">📊 20251220起統計</span>
+            <span class="ot-updated-tag" id="ot-updated-at">本表修改時間：載入中…</span>
+          </div>
+          <div class="ot-actions" id="ot-admin-actions" hidden>
+            <button type="button" class="btn-ot-rotate" id="ot-rotate-btn">▶ 產生新加班順位</button>
+            <button type="button" class="btn-secondary" id="ot-undo-btn" disabled>↩ 復原上一輪</button>
+            <button type="button" class="btn-secondary" id="ot-manage-btn">⚙ 管理人員／微調</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span class="ann-search-hint">勾選本週有加班人員後點擊「產生新加班順位」：有加班者次數＋1並往後排，未加班者依序往前遞補。</span>
+          <span class="ann-role-note" id="ot-role-note"></span>
+        </div>
+        <div class="ann-status-bar" id="ot-status-bar" aria-live="polite"></div>
+      </div>
+
+      <div id="ot-content-wrap">
+        <div class="ot-grid">
+          <div class="ot-card">
+            <div class="ot-card-head">
+              <h2>人員加班設定與累計次數</h2>
+              <span class="ot-card-sub">A～C 欄</span>
+            </div>
+            <div class="ot-table-wrap">
+              <table class="ot-table">
+                <thead>
+                  <tr>
+                    <th>姓名</th>
+                    <th>本週是否加班</th>
+                    <th>總加班次數</th>
+                  </tr>
+                </thead>
+                <tbody id="ot-members-tbody"></tbody>
+              </table>
+            </div>
+            <div class="ot-card-foot">
+              <span id="ot-selected-summary">已勾選 0 人</span>
+              <button type="button" class="ot-link-btn" id="ot-clear-checks-btn" hidden>清除本週勾選</button>
+            </div>
+          </div>
+
+          <div class="ot-card">
+            <div class="ot-card-head">
+              <h2>上週 vs 本週加班順序</h2>
+              <span class="ot-card-sub">E～G 欄（本週順序由上而下優先）</span>
+            </div>
+            <div class="ot-table-wrap">
+              <table class="ot-table">
+                <thead>
+                  <tr>
+                    <th style="width:58px">順位</th>
+                    <th>上週加班順序</th>
+                    <th>上週是否加班</th>
+                    <th class="ot-week-col">本週加班順序</th>
+                  </tr>
+                </thead>
+                <tbody id="ot-order-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="ot-card">
+          <div class="ot-card-head">
+            <h2>歷次加班輪替紀錄</h2>
+            <span class="ot-card-sub" id="ot-history-count">共 0 筆</span>
+          </div>
+          <div class="ot-history-list" id="ot-history-list"></div>
+        </div>
+      </div>
     </section>
 
     <section id="panel-contracts" role="tabpanel" aria-label="契約查詢" hidden>
@@ -291,6 +429,51 @@
     </div>
   </div>
 
+  <div class="ann-modal-backdrop" id="ot-manage-modal" role="dialog" aria-modal="true" aria-labelledby="ot-manage-title" hidden>
+    <div class="ann-modal-card">
+      <div class="ann-modal-head">
+        <h3 id="ot-manage-title">管理加班人員／微調順位與次數</h3>
+        <button type="button" class="ann-modal-close" id="ot-manage-close" aria-label="關閉">×</button>
+      </div>
+      <div class="ann-modal-body">
+        <div class="ann-form-grid">
+          <div class="ann-field">
+            <label for="ot-m-cycle">目前週期／日期標示（如 12月19日）</label>
+            <input id="ot-m-cycle" type="text" maxlength="40" placeholder="例如：12月19日">
+          </div>
+          <div class="ann-field">
+            <label for="ot-m-since">統計起算標示（如 20251220起統計）</label>
+            <input id="ot-m-since" type="text" maxlength="60" placeholder="例如：20251220起統計">
+          </div>
+        </div>
+
+        <div class="ot-manage-add">
+          <div class="ann-field">
+            <label for="ot-m-new-name">新增人員姓名</label>
+            <input id="ot-m-new-name" type="text" maxlength="20" placeholder="輸入姓名">
+          </div>
+          <div class="ann-field" style="flex:0 1 110px">
+            <label for="ot-m-new-count">初始次數</label>
+            <input id="ot-m-new-count" type="number" min="0" step="1" value="0">
+          </div>
+          <button type="button" class="btn-primary" id="ot-m-add-btn">＋ 新增人員</button>
+        </div>
+
+        <div class="ann-field">
+          <label>本週順位排列與總次數微調（由上到下為第 1～N 順位）</label>
+          <div class="ot-manage-list" id="ot-m-order-list"></div>
+        </div>
+      </div>
+      <div class="ann-modal-foot">
+        <span class="ann-status-bar error" id="ot-manage-status"></span>
+        <div class="ann-modal-btns">
+          <button type="button" class="btn-secondary" id="ot-m-cancel">取消</button>
+          <button type="button" class="btn-primary" id="ot-m-save">儲存變更</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="version.js"></script>
@@ -302,7 +485,10 @@
       query: "",
       announcements: [],
       expandedIds: new Set(),
-      loading: false
+      loading: false,
+      overtime: null,
+      overtimeLoading: false,
+      overtimeDraft: null
     };
 
     const $ = id => document.getElementById(id);
@@ -439,14 +625,14 @@
     }
 
     function switchToolsTab(tabName) {
-      const valid = ["announcements", "contracts", "downloads"].includes(tabName) ? tabName : "announcements";
+      const valid = ["announcements", "overtime", "contracts", "downloads"].includes(tabName) ? tabName : "announcements";
       toolsState.activeTab = valid;
       document.querySelectorAll("#tools-tabs .tools-tab").forEach(btn => {
         const isCurrent = btn.dataset.tab === valid;
         btn.classList.toggle("active", isCurrent);
         btn.setAttribute("aria-selected", isCurrent ? "true" : "false");
       });
-      ["announcements", "contracts", "downloads"].forEach(name => {
+      ["announcements", "overtime", "contracts", "downloads"].forEach(name => {
         const panel = $(`panel-${name}`);
         if (panel) panel.hidden = name !== valid;
       });
@@ -459,6 +645,7 @@
       const admin = Boolean(cloud?.isAdmin?.());
       const assistant = Boolean(cloud?.isAssistant?.());
       const supervisor = Boolean(cloud?.isSupervisor?.());
+      const canManageOvertime = loggedIn && approved && admin && !assistant;
       const addBtn = $("ann-add-btn");
       const roleNote = $("ann-role-note");
       const tabsEl = $("tools-tabs");
@@ -466,14 +653,30 @@
       if (tabsEl) tabsEl.hidden = assistant;
       if (toolbarEl) toolbarEl.hidden = assistant;
       if (assistant) {
-        ["contracts", "downloads"].forEach(name => {
+        ["overtime", "contracts", "downloads"].forEach(name => {
           const panel = $(`panel-${name}`);
           if (panel) panel.hidden = true;
         });
         const annPanel = $("panel-announcements");
         if (annPanel) annPanel.hidden = false;
       }
-      if (addBtn) addBtn.hidden = !(loggedIn && approved && admin && !assistant);
+      if (addBtn) addBtn.hidden = !canManageOvertime;
+      if ($("ot-admin-actions")) $("ot-admin-actions").hidden = !canManageOvertime;
+      if ($("ot-clear-checks-btn")) $("ot-clear-checks-btn").hidden = !canManageOvertime;
+      const otRoleNote = $("ot-role-note");
+      if (otRoleNote) {
+        if (!loggedIn) {
+          otRoleNote.textContent = "請先登入團隊帳號後同步雲端加班順序。";
+        } else if (!approved) {
+          otRoleNote.textContent = "帳號審核通過後即可檢視雲端加班順序。";
+        } else if (admin) {
+          otRoleNote.textContent = "管理員權限：可勾選本週加班、產生新加班順位、復原與管理人員名單。";
+        } else if (supervisor) {
+          otRoleNote.textContent = "上級長官唯讀權限：可檢視本週／上週加班順位、累計次數與輪替紀錄。";
+        } else {
+          otRoleNote.textContent = "檢驗員唯讀權限：可檢視本週／上週加班順位、累計次數與輪替紀錄。";
+        }
+      }
       if (roleNote) {
         if (assistant) {
           roleNote.hidden = false;
@@ -727,6 +930,407 @@
       }
     }
 
+    function setOvertimeStatus(msg, isError = false) {
+      const el = $("ot-status-bar");
+      if (!el) return;
+      el.textContent = msg || "";
+      el.classList.toggle("error", Boolean(isError));
+    }
+
+    function cloneOvertimeSnapshot(ot) {
+      return {
+        cycleLabel: String(ot?.cycleLabel || ""),
+        sinceLabel: String(ot?.sinceLabel || ""),
+        members: (ot?.members || []).map(m => ({ name: m.name, count: m.count })),
+        currentOrder: [...(ot?.currentOrder || [])],
+        lastOrder: [...(ot?.lastOrder || [])],
+        lastWorked: { ...(ot?.lastWorked || {}) },
+        pendingWorked: { ...(ot?.pendingWorked || {}) }
+      };
+    }
+
+    function computeOvertimeRotation(state, rotatedBy = "") {
+      if (!state) return { error: "加班資料尚未載入。" };
+      const currentOrder = Array.isArray(state.currentOrder) ? [...state.currentOrder] : [];
+      const pending = state.pendingWorked || {};
+      const worked = currentOrder.filter(name => Boolean(pending[name]));
+      if (!worked.length) {
+        return { error: "請先勾選至少一位本週加班人員。" };
+      }
+      const workedSet = new Set(worked);
+      const notWorked = currentOrder.filter(name => !workedSet.has(name));
+      const newCurrentOrder = [...notWorked, ...worked];
+      const prevSnapshot = cloneOvertimeSnapshot(state);
+      const newMembers = (state.members || []).map(m => ({
+        name: m.name,
+        count: workedSet.has(m.name) ? (Number(m.count || 0) + 1) : Number(m.count || 0)
+      }));
+      const lastWorked = {};
+      worked.forEach(n => { lastWorked[n] = true; });
+      const historyEntry = {
+        id: `rot-${Date.now().toString(36)}`,
+        rotatedAt: new Date().toISOString(),
+        rotatedBy: String(rotatedBy || "").trim(),
+        cycleLabel: state.cycleLabel || "",
+        workedNames: worked,
+        notWorkedNames: notWorked,
+        prevOrder: [...currentOrder],
+        nextOrder: newCurrentOrder,
+        prevSnapshot
+      };
+      const nextState = {
+        ...state,
+        members: newMembers,
+        lastOrder: [...currentOrder],
+        lastWorked,
+        currentOrder: newCurrentOrder,
+        pendingWorked: {},
+        history: [historyEntry, ...(Array.isArray(state.history) ? state.history : [])].slice(0, 60)
+      };
+      return { nextState, worked, notWorked };
+    }
+
+    function computeOvertimeUndo(state) {
+      const history = Array.isArray(state?.history) ? state.history : [];
+      if (!history.length) return { error: "目前沒有可復原的輪替紀錄。" };
+      const [latest, ...rest] = history;
+      if (!latest?.prevSnapshot) return { error: "上一輪快照資料不完整，無法復原。" };
+      const snap = cloneOvertimeSnapshot(latest.prevSnapshot);
+      return {
+        nextState: {
+          ...state,
+          ...snap,
+          history: rest
+        },
+        revertedEntry: latest
+      };
+    }
+
+    function renderOvertimePanel() {
+      const ot = toolsState.overtime;
+      const cloud = window.AppCloud;
+      const canEdit = Boolean(cloud?.isLoggedIn?.() && cloud?.isApproved?.() && cloud?.isAdmin?.() && !cloud?.isAssistant?.());
+      const cyclePill = $("ot-cycle-pill");
+      const sincePill = $("ot-since-pill");
+      const updatedEl = $("ot-updated-at");
+      const undoBtn = $("ot-undo-btn");
+      const rotateBtn = $("ot-rotate-btn");
+      const membersTbody = $("ot-members-tbody");
+      const orderTbody = $("ot-order-tbody");
+      const summaryEl = $("ot-selected-summary");
+      const clearBtn = $("ot-clear-checks-btn");
+      const historyCountEl = $("ot-history-count");
+      const historyListEl = $("ot-history-list");
+
+      if (!ot) {
+        if (updatedEl) updatedEl.textContent = toolsState.overtimeLoading ? "本表修改時間：載入中…" : "本表修改時間：—";
+        if (membersTbody) membersTbody.innerHTML = `<tr><td colspan="3" style="padding:24px;color:var(--muted)">載入中…</td></tr>`;
+        if (orderTbody) orderTbody.innerHTML = `<tr><td colspan="4" style="padding:24px;color:var(--muted)">載入中…</td></tr>`;
+        if (historyListEl) historyListEl.innerHTML = "";
+        return;
+      }
+
+      if (cyclePill) cyclePill.textContent = `📅 ${ot.cycleLabel || "未設定日期"}`;
+      if (sincePill) sincePill.textContent = `📊 ${ot.sinceLabel || "累計統計"}`;
+      if (updatedEl) {
+        const timeText = ot.updatedAt ? formatDisplayTime(ot.updatedAt) : "—";
+        updatedEl.textContent = `本表修改時間：${timeText}${ot.updatedByName ? `（${ot.updatedByName}）` : ""}`;
+      }
+
+      const pendingMap = ot.pendingWorked || {};
+      const selectedCount = (ot.members || []).filter(m => Boolean(pendingMap[m.name])).length;
+      if (undoBtn) undoBtn.disabled = !canEdit || !(ot.history && ot.history.length);
+      if (rotateBtn) rotateBtn.disabled = !canEdit;
+      if (clearBtn) clearBtn.hidden = !canEdit || selectedCount === 0;
+      if (summaryEl) summaryEl.textContent = `已勾選 ${selectedCount} / ${(ot.members || []).length} 人`;
+
+      if (membersTbody) {
+        if (!ot.members?.length) {
+          membersTbody.innerHTML = `<tr><td colspan="3" style="padding:24px;color:var(--muted)">尚無加班人員，請由「⚙ 管理人員／微調」新增。</td></tr>`;
+        } else {
+          membersTbody.innerHTML = ot.members.map(m => {
+            const checked = Boolean(pendingMap[m.name]);
+            const checkCell = canEdit
+              ? `<label class="ot-check-pill${checked ? " checked" : ""}">
+                   <input type="checkbox" data-ot-pending="${escapeHtml(m.name)}"${checked ? " checked" : ""}>
+                   <span>${checked ? "是" : "未選"}</span>
+                 </label>`
+              : (checked ? `<span class="ot-badge-yes">是</span>` : `<span class="ot-badge-no">—</span>`);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(m.name)}</strong></td>
+                <td>${checkCell}</td>
+                <td><span class="ot-count-num">${Number(m.count || 0)}</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+
+      if (orderTbody) {
+        const lastOrder = Array.isArray(ot.lastOrder) ? ot.lastOrder : [];
+        const currentOrder = Array.isArray(ot.currentOrder) ? ot.currentOrder : [];
+        const lastWorked = ot.lastWorked || {};
+        const maxRows = Math.max(lastOrder.length, currentOrder.length);
+        if (!maxRows) {
+          orderTbody.innerHTML = `<tr><td colspan="4" style="padding:24px;color:var(--muted)">尚無順位資料</td></tr>`;
+        } else {
+          const rowsHtml = [];
+          for (let i = 0; i < maxRows; i++) {
+            const prevName = lastOrder[i] || "";
+            const prevWorked = prevName ? Boolean(lastWorked[prevName]) : false;
+            const curName = currentOrder[i] || "";
+            const curPending = curName ? Boolean(pendingMap[curName]) : false;
+            rowsHtml.push(`
+              <tr>
+                <td><span class="ot-rank-num${i === 0 ? " top1" : ""}">${i + 1}</span></td>
+                <td>${prevName ? escapeHtml(prevName) : '<span class="ot-badge-no">—</span>'}</td>
+                <td>${prevWorked ? '<span class="ot-badge-yes">是</span>' : '<span class="ot-badge-no">—</span>'}</td>
+                <td class="ot-week-cell">
+                  ${curName ? escapeHtml(curName) : "—"}
+                  ${curPending ? '<span class="ot-pending-tag">本週加班</span>' : ""}
+                </td>
+              </tr>
+            `);
+          }
+          orderTbody.innerHTML = rowsHtml.join("");
+        }
+      }
+
+      const history = Array.isArray(ot.history) ? ot.history : [];
+      if (historyCountEl) historyCountEl.textContent = `共 ${history.length} 筆`;
+      if (historyListEl) {
+        if (!history.length) {
+          historyListEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13.5px;border:1px dashed #cbd5e1;border-radius:12px">尚無輪替紀錄；每次點擊「▶ 產生新加班順位」後會自動記錄於此，並支援復原上一輪。</div>`;
+        } else {
+          historyListEl.innerHTML = history.map((h, idx) => {
+            const workedStr = (h.workedNames || []).length ? h.workedNames.join("、") : "無";
+            const notWorkedStr = (h.notWorkedNames || []).length ? h.notWorkedNames.join("、") : "無";
+            return `
+              <div class="ot-history-item">
+                <div class="ot-history-head">
+                  <span>${idx === 0 ? "🆕 " : ""}${escapeHtml(h.cycleLabel || "加班輪替")}</span>
+                  <span class="ot-history-meta">${escapeHtml(formatDisplayTime(h.rotatedAt))}${h.rotatedBy ? ` · 操作者：${escapeHtml(h.rotatedBy)}` : ""}</span>
+                </div>
+                <div class="ot-history-detail">
+                  <strong>加班（次數＋1、往後排）：</strong>${escapeHtml(workedStr)}<br>
+                  <strong>未加班（往前遞補）：</strong>${escapeHtml(notWorkedStr)}
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    }
+
+    async function loadOvertimeFromCloud() {
+      if (window.AppCloud?.isAssistant?.()) {
+        toolsState.overtimeLoading = false;
+        toolsState.overtime = null;
+        updateRoleUI();
+        renderOvertimePanel();
+        return;
+      }
+      if (!window.AppCloud?.fetchOvertimeRotation) return;
+      toolsState.overtimeLoading = true;
+      renderOvertimePanel();
+      const { data, error } = await window.AppCloud.fetchOvertimeRotation();
+      toolsState.overtimeLoading = false;
+      if (data) toolsState.overtime = data;
+      if (error) {
+        setOvertimeStatus(`讀取雲端加班順序失敗：${error.message || "請稍後重試"}（已顯示本機快取）`, true);
+      } else {
+        setOvertimeStatus("");
+      }
+      updateRoleUI();
+      renderOvertimePanel();
+    }
+
+    async function persistOvertimeState(nextState, okMsg = "") {
+      if (!window.AppCloud?.saveOvertimeRotation) return false;
+      const { data, error } = await window.AppCloud.saveOvertimeRotation(nextState);
+      if (error) {
+        setOvertimeStatus(error.message || "儲存失敗，請確認權限與連線狀態。", true);
+        return false;
+      }
+      if (data) toolsState.overtime = data;
+      if (okMsg) setOvertimeStatus(okMsg, false);
+      renderOvertimePanel();
+      return true;
+    }
+
+    async function handleToggleOvertimePending(name, checked) {
+      if (!window.AppCloud?.isAdmin?.() || !toolsState.overtime) return;
+      const nextPending = { ...(toolsState.overtime.pendingWorked || {}) };
+      if (checked) nextPending[name] = true;
+      else delete nextPending[name];
+      toolsState.overtime = { ...toolsState.overtime, pendingWorked: nextPending };
+      renderOvertimePanel();
+      await persistOvertimeState(toolsState.overtime, checked ? `已勾選「${name}」本週加班。` : `已取消「${name}」勾選。`);
+    }
+
+    async function handleRotateOvertime() {
+      if (!window.AppCloud?.isAdmin?.()) {
+        setOvertimeStatus("僅限管理員可產生新加班順位。", true);
+        return;
+      }
+      const actorName = window.AppCloud?.getMyStaffName?.() || "管理員";
+      const result = computeOvertimeRotation(toolsState.overtime, actorName);
+      if (result.error) {
+        setOvertimeStatus(result.error, true);
+        return;
+      }
+      const msg = [
+        `確定要依目前勾選產生新加班順位嗎？`,
+        ``,
+        `▶ 本週加班（次數 +1 並往後排，共 ${result.worked.length} 人）：`,
+        result.worked.join("、"),
+        ``,
+        `▶ 未加班（順位往前遞補，共 ${result.notWorked.length} 人）：`,
+        result.notWorked.join("、") || "無"
+      ].join("\n");
+      const ok = typeof window.confirm === "function" ? window.confirm(msg) : true;
+      if (!ok) return;
+      await persistOvertimeState(result.nextState, `已產生新加班順位（${result.worked.length} 人次數 +1）。`);
+    }
+
+    async function handleUndoOvertime() {
+      if (!window.AppCloud?.isAdmin?.()) return;
+      const result = computeOvertimeUndo(toolsState.overtime);
+      if (result.error) {
+        setOvertimeStatus(result.error, true);
+        return;
+      }
+      const entry = result.revertedEntry;
+      const ok = typeof window.confirm === "function"
+        ? window.confirm(`確定要復原上一輪（${entry.cycleLabel || "最近一次"}，加班：${(entry.workedNames || []).join("、")}）嗎？\n將還原該次輪替前的順位與累計次數。`)
+        : true;
+      if (!ok) return;
+      await persistOvertimeState(result.nextState, "已復原至上一輪加班順位與次數。");
+    }
+
+    function openOvertimeManageModal() {
+      if (!window.AppCloud?.isAdmin?.() || !toolsState.overtime) {
+        setOvertimeStatus("僅限管理員可管理加班人員與微調。", true);
+        return;
+      }
+      const ot = toolsState.overtime;
+      const countMap = new Map((ot.members || []).map(m => [m.name, Number(m.count || 0)]));
+      const order = Array.isArray(ot.currentOrder) ? [...ot.currentOrder] : [];
+      (ot.members || []).forEach(m => {
+        if (!order.includes(m.name)) order.push(m.name);
+      });
+      toolsState.overtimeDraft = {
+        cycleLabel: ot.cycleLabel || "",
+        sinceLabel: ot.sinceLabel || "",
+        order: order.map(name => ({ name, count: countMap.get(name) ?? 0 }))
+      };
+      $("ot-m-cycle").value = toolsState.overtimeDraft.cycleLabel;
+      $("ot-m-since").value = toolsState.overtimeDraft.sinceLabel;
+      $("ot-m-new-name").value = "";
+      $("ot-m-new-count").value = "0";
+      $("ot-manage-status").textContent = "";
+      renderOvertimeManageList();
+      $("ot-manage-modal").hidden = false;
+    }
+
+    function closeOvertimeManageModal() {
+      $("ot-manage-modal").hidden = true;
+      $("ot-manage-status").textContent = "";
+      toolsState.overtimeDraft = null;
+    }
+
+    function renderOvertimeManageList() {
+      const listEl = $("ot-m-order-list");
+      const draft = toolsState.overtimeDraft;
+      if (!listEl || !draft) return;
+      if (!draft.order.length) {
+        listEl.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px">目前沒有人員，請於上方新增。</div>`;
+        return;
+      }
+      listEl.innerHTML = draft.order.map((item, idx) => `
+        <div class="ot-manage-row" data-ot-idx="${idx}">
+          <span class="ot-rank-num${idx === 0 ? " top1" : ""}">${idx + 1}</span>
+          <strong>${escapeHtml(item.name)}</strong>
+          <input type="number" min="0" step="1" data-ot-count="${idx}" value="${Number(item.count || 0)}" aria-label="${escapeHtml(item.name)}總次數">
+          <div class="ot-manage-ops">
+            <button type="button" class="ot-mini-btn" data-ot-move="up"${idx === 0 ? " disabled" : ""} title="往前一位">↑</button>
+            <button type="button" class="ot-mini-btn" data-ot-move="down"${idx === draft.order.length - 1 ? " disabled" : ""} title="往後一位">↓</button>
+            <button type="button" class="ot-mini-btn danger" data-ot-remove="${idx}">移除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function handleOvertimeAddMember() {
+      const draft = toolsState.overtimeDraft;
+      const statusEl = $("ot-manage-status");
+      if (!draft) return;
+      const name = $("ot-m-new-name").value.trim();
+      const rawCount = Number($("ot-m-new-count").value);
+      const count = Number.isFinite(rawCount) && rawCount >= 0 ? Math.floor(rawCount) : 0;
+      if (!name) {
+        statusEl.textContent = "請輸入要新增的人員姓名。";
+        return;
+      }
+      if (draft.order.some(m => m.name === name)) {
+        statusEl.textContent = `「${name}」已在加班名單中。`;
+        return;
+      }
+      draft.order.push({ name, count });
+      $("ot-m-new-name").value = "";
+      $("ot-m-new-count").value = "0";
+      statusEl.textContent = "";
+      renderOvertimeManageList();
+    }
+
+    async function handleOvertimeManageSave() {
+      const draft = toolsState.overtimeDraft;
+      const ot = toolsState.overtime;
+      const statusEl = $("ot-manage-status");
+      if (!draft || !ot) return;
+      const cycleLabel = $("ot-m-cycle").value.trim();
+      const sinceLabel = $("ot-m-since").value.trim();
+      if (!cycleLabel) {
+        statusEl.textContent = "請填寫目前週期／日期標示。";
+        return;
+      }
+      const draftCountMap = new Map(
+        draft.order.map(item => [item.name, Math.max(0, Math.floor(Number(item.count) || 0))])
+      );
+      const nextMembers = [];
+      const addedSet = new Set();
+      (ot.members || []).forEach(m => {
+        if (draftCountMap.has(m.name)) {
+          nextMembers.push({ name: m.name, count: draftCountMap.get(m.name) });
+          addedSet.add(m.name);
+        }
+      });
+      draft.order.forEach(item => {
+        if (!addedSet.has(item.name)) {
+          nextMembers.push({ name: item.name, count: draftCountMap.get(item.name) ?? 0 });
+          addedSet.add(item.name);
+        }
+      });
+      const memberSet = new Set(nextMembers.map(m => m.name));
+      const nextPending = {};
+      Object.entries(ot.pendingWorked || {}).forEach(([k, v]) => {
+        if (v && memberSet.has(k)) nextPending[k] = true;
+      });
+      const nextState = {
+        ...ot,
+        cycleLabel,
+        sinceLabel: sinceLabel || ot.sinceLabel || "20251220起統計",
+        members: nextMembers,
+        currentOrder: draft.order.map(item => item.name),
+        pendingWorked: nextPending
+      };
+      $("ot-m-save").disabled = true;
+      const ok = await persistOvertimeState(nextState, "已更新加班人員名單、順序與次數設定。");
+      $("ot-m-save").disabled = false;
+      if (ok) closeOvertimeManageModal();
+    }
+
     function wireToolsEvents() {
       $("tools-tabs")?.addEventListener("click", e => {
         const tabBtn = e.target?.closest?.(".tools-tab");
@@ -768,24 +1372,82 @@
       });
       $("ann-form")?.addEventListener("submit", handleAnnouncementSubmit);
       $("ann-list")?.addEventListener("click", handleCardAction);
+
+      $("ot-members-tbody")?.addEventListener("change", e => {
+        const cb = e.target?.closest?.("input[data-ot-pending]");
+        if (!cb) return;
+        handleToggleOvertimePending(cb.dataset.otPending, cb.checked);
+      });
+      $("ot-clear-checks-btn")?.addEventListener("click", async () => {
+        if (!window.AppCloud?.isAdmin?.() || !toolsState.overtime) return;
+        await persistOvertimeState({ ...toolsState.overtime, pendingWorked: {} }, "已清除本週勾選。");
+      });
+      $("ot-rotate-btn")?.addEventListener("click", handleRotateOvertime);
+      $("ot-undo-btn")?.addEventListener("click", handleUndoOvertime);
+      $("ot-manage-btn")?.addEventListener("click", openOvertimeManageModal);
+      $("ot-manage-close")?.addEventListener("click", closeOvertimeManageModal);
+      $("ot-m-cancel")?.addEventListener("click", closeOvertimeManageModal);
+      $("ot-manage-modal")?.addEventListener("click", e => {
+        if (e.target === $("ot-manage-modal")) closeOvertimeManageModal();
+      });
+      $("ot-m-add-btn")?.addEventListener("click", handleOvertimeAddMember);
+      $("ot-m-save")?.addEventListener("click", handleOvertimeManageSave);
+      $("ot-m-order-list")?.addEventListener("input", e => {
+        const inp = e.target?.closest?.("input[data-ot-count]");
+        if (!inp || !toolsState.overtimeDraft) return;
+        const idx = Number(inp.dataset.otCount);
+        if (toolsState.overtimeDraft.order[idx]) {
+          toolsState.overtimeDraft.order[idx].count = Math.max(0, Math.floor(Number(inp.value) || 0));
+        }
+      });
+      $("ot-m-order-list")?.addEventListener("click", e => {
+        const draft = toolsState.overtimeDraft;
+        if (!draft) return;
+        const moveBtn = e.target?.closest?.("[data-ot-move]");
+        if (moveBtn) {
+          const row = moveBtn.closest("[data-ot-idx]");
+          const idx = Number(row?.dataset?.otIdx);
+          const dir = moveBtn.dataset.otMove === "up" ? -1 : 1;
+          const targetIdx = idx + dir;
+          if (idx >= 0 && targetIdx >= 0 && targetIdx < draft.order.length) {
+            const tmp = draft.order[idx];
+            draft.order[idx] = draft.order[targetIdx];
+            draft.order[targetIdx] = tmp;
+            renderOvertimeManageList();
+          }
+          return;
+        }
+        const rmBtn = e.target?.closest?.("[data-ot-remove]");
+        if (rmBtn) {
+          const idx = Number(rmBtn.dataset.otRemove);
+          if (idx >= 0 && idx < draft.order.length) {
+            draft.order.splice(idx, 1);
+            renderOvertimeManageList();
+          }
+        }
+      });
     }
 
     async function initToolsPage() {
       wireToolsEvents();
       updateRoleUI();
       renderAnnouncementsList();
+      renderOvertimePanel();
 
       if (window.AppCloud?.initReady) {
         try { await window.AppCloud.initReady; } catch (_) {}
       }
-      await loadAnnouncementsFromCloud();
+      await Promise.all([loadAnnouncementsFromCloud(), loadOvertimeFromCloud()]);
 
       window.AppCloud?.onChange?.(snap => {
         updateRoleUI();
         if (snap?.reason === "auth" || snap?.reason === "profile_loaded") {
           loadAnnouncementsFromCloud();
+          loadOvertimeFromCloud();
         } else if (snap?.reason === "announcements_updated") {
           renderAnnouncementsList();
+        } else if (snap?.reason === "overtime_updated") {
+          renderOvertimePanel();
         }
       });
     }
