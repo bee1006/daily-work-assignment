@@ -255,7 +255,7 @@
       <a href="tools.html">常用功能</a>
       <span class="muted">報表列印</span>
       <button class="nav-btn nav-history-btn" id="nav-history-btn" type="button" title="查詢並直接載入雲端派工紀錄"><span class="cloud-dot" id="nav-cloud-dot"></span><span class="nav-history-label">歷史查詢</span></button>
-      <span class="app-ver-badge">V3.7.4</span>
+      <span class="app-ver-badge">V3.7.5</span>
     </nav>
   </header>
 
@@ -1158,11 +1158,17 @@
         const detail = (isCancelled && rawDetail && !rawDetail.endsWith("(取消)"))
           ? `${rawDetail}(取消)`
           : rawDetail;
+        const zoneLabelBase = info.label || "";
+        const zoneLabel = (isCancelled && !detail && !zoneLabelBase.endsWith("(取消)"))
+          ? `${zoneLabelBase}(取消)`
+          : zoneLabelBase;
         const headerBase = `【${info.label}】${times ? `（${times}）` : ""}`;
         const header = (isCancelled && !detail && !headerBase.endsWith("(取消)"))
           ? `${headerBase}(取消)`
           : headerBase;
         return {
+          zoneLabel,
+          times,
           header,
           detail,
           isNight: isNightTime(times),
@@ -1202,6 +1208,7 @@
           workContent,
           workEntries,
           leaveText,
+          accEntries,
           acc1,
           acc2,
           acc3,
@@ -1218,6 +1225,7 @@
           workContent: unassignedEntries.map(e => e.text).join("\n\n"),
           workEntries: unassignedEntries,
           leaveText: "",
+          accEntries: [],
           acc1: "",
           acc2: "",
           acc3: "",
@@ -1358,14 +1366,37 @@
       return Math.max(30, maxLines * 16 + 12);
     }
 
+    function colIndexToLetter(index) {
+      let n = index + 1;
+      let s = "";
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function workSlotLabel(slotIndex) {
+      const cnNums = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+      return `工作${cnNums[slotIndex] || String(slotIndex + 1)}`;
+    }
+
     function buildDailyExportWorkbookBytes(dateStr = currentDate) {
       const rows = buildDailyExportRows(dateStr);
       const { roc, weekday } = formatRocAndWeekday(dateStr);
       const weather = loadJson("dispatch-weather-v1", {})[dateStr] || "晴";
       const title = `台電檢驗員每日工作與驗收總表｜${roc}（${weekday}）· 天氣：${weather}`;
-      const headers = ["姓名", "工區＋詳細工作內容", "驗收案件(一)", "驗收案件(二)", "驗收案件(三)", "新增設", "備註"];
-      const colLetters = ["A", "B", "C", "D", "E", "F", "G"];
-      const colWidths = [13, 56, 25, 25, 25, 18, 24];
+      const maxWorks = Math.max(2, ...rows.map(r => (Array.isArray(r.workEntries) ? r.workEntries.length : 0)));
+      const headers = ["姓名"];
+      const colWidths = [13];
+      for (let k = 0; k < maxWorks; k++) {
+        headers.push(workSlotLabel(k), "時間", "詳細工作內容");
+        colWidths.push(18, 15, 42);
+      }
+      const totalCols = 1 + maxWorks * 3;
+      const colLetters = Array.from({ length: totalCols }, (_, i) => colIndexToLetter(i));
+      const lastCol = colLetters[totalCols - 1];
 
       const makeCell = (ref, val, styleId) => {
         const safe = xmlEsc(val);
@@ -1376,7 +1407,7 @@
       sheetRowsXml.push(`<row r="1" ht="32" customHeight="1">${colLetters.map((c, idx) => makeCell(`${c}1`, idx === 0 ? title : "", 1)).join("")}</row>`);
       sheetRowsXml.push(`<row r="2" ht="28" customHeight="1">${headers.map((h, idx) => makeCell(`${colLetters[idx]}2`, h, 2)).join("")}</row>`);
 
-      const mergeRefs = ["A1:G1"];
+      const mergeRefs = [`A1:${lastCol}1`];
       let nextSheetRow = 3;
 
       rows.forEach((rowObj, idx) => {
@@ -1385,48 +1416,53 @@
         const bodyStyle = rowObj.isLeave ? 8 : (isEven ? 4 : 3);
         const entries = Array.isArray(rowObj.workEntries) ? rowObj.workEntries : [];
 
-        const subRows = [];
-        if (rowObj.isLeave && rowObj.leaveText) {
-          subRows.push({ bText: rowObj.leaveText, bStyle: 8, isBanner: false });
-        }
-        for (const ent of entries) {
-          subRows.push({ bText: ent.header, bStyle: ent.isNight ? 10 : 9, isBanner: true });
-          if (ent.detail) {
-            subRows.push({ bText: ent.detail, bStyle: isEven ? 4 : 3, isBanner: false });
-          }
-        }
-        if (!subRows.length) {
-          subRows.push({ bText: rowObj.workContent || "", bStyle: bodyStyle, isBanner: false });
-        }
+        const row1 = nextSheetRow++;
+        const row2 = nextSheetRow++;
 
-        const startRow = nextSheetRow;
-        subRows.forEach((sr, sIdx) => {
-          const rNum = nextSheetRow++;
-          const isFirst = sIdx === 0;
-          const rowVals = isFirst
-            ? [rowObj.name, sr.bText, rowObj.acc1, rowObj.acc2, rowObj.acc3, rowObj.newInstall, rowObj.note]
-            : ["", sr.bText, "", "", "", "", ""];
-          let ht = sr.isBanner
-            ? Math.max(26, estimateRowHeightPt([sr.bText], [Math.round(colWidths[1] * 0.82)]) + 2)
-            : (subRows.length > 1 ? Math.max(24, estimateRowHeightPt(["", sr.bText], colWidths) - 4) : estimateRowHeightPt(rowVals, colWidths));
-          if (isFirst && subRows.length > 1) {
-            const sideHt = estimateRowHeightPt([rowObj.name, "", rowObj.acc1, rowObj.acc2, rowObj.acc3, rowObj.newInstall, rowObj.note], colWidths);
-            if (sideHt > ht * subRows.length) {
-              ht = Math.max(ht, Math.ceil(sideHt / subRows.length));
-            }
-          }
-          const cellsXml = rowVals.map((v, cIdx) => {
-            const st = cIdx === 0 ? nameStyle : (cIdx === 1 ? sr.bStyle : bodyStyle);
-            return makeCell(`${colLetters[cIdx]}${rNum}`, v, st);
-          }).join("");
-          sheetRowsXml.push(`<row r="${rNum}" ht="${ht}" customHeight="1">${cellsXml}</row>`);
-        });
-        const endRow = nextSheetRow - 1;
-        if (endRow > startRow) {
-          for (const col of ["A", "C", "D", "E", "F", "G"]) {
-            mergeRefs.push(`${col}${startRow}:${col}${endRow}`);
+        // Row 1: 姓名 + 各工作（縮寫、時間、詳細工作內容）
+        const row1Name = (rowObj.isLeave && entries.length) ? `${rowObj.name}\n${rowObj.leaveText}` : rowObj.name;
+        const row1Vals = new Array(totalCols).fill("");
+        const row1Styles = new Array(totalCols).fill(bodyStyle);
+        row1Vals[0] = row1Name;
+        row1Styles[0] = nameStyle;
+
+        for (let k = 0; k < maxWorks; k++) {
+          const base = 1 + k * 3;
+          if (k < entries.length) {
+            const ent = entries[k];
+            const slotBannerStyle = ent.isNight ? 10 : 9;
+            row1Vals[base] = ent.zoneLabel || "";
+            row1Styles[base] = slotBannerStyle;
+            row1Vals[base + 1] = ent.times || "";
+            row1Styles[base + 1] = slotBannerStyle;
+            row1Vals[base + 2] = ent.detail || "";
+            row1Styles[base + 2] = bodyStyle;
+          } else if (k === 0 && entries.length === 0) {
+            row1Vals[base] = rowObj.isLeave ? (rowObj.leaveText || "休假") : (rowObj.workContent || "");
+            row1Styles[base] = bodyStyle;
           }
         }
+        const ht1 = Math.max(30, estimateRowHeightPt(row1Vals, colWidths));
+        const row1Xml = row1Vals.map((v, cIdx) => makeCell(`${colLetters[cIdx]}${row1}`, v, row1Styles[cIdx])).join("");
+        sheetRowsXml.push(`<row r="${row1}" ht="${ht1}" customHeight="1">${row1Xml}</row>`);
+
+        // Row 2: B..D 帶入驗收案件與備註；E..lastCol 留白讓人員自填工作內容、DCIS、案件
+        const row2LeftParts = [];
+        if (Array.isArray(rowObj.accEntries) && rowObj.accEntries.length) {
+          row2LeftParts.push(`驗收案件：${rowObj.accEntries.join("；")}`);
+        }
+        if (rowObj.note) {
+          row2LeftParts.push(`備註：${rowObj.note}`);
+        }
+        const row2LeftText = row2LeftParts.join("\n");
+        const row2Vals = new Array(totalCols).fill("");
+        row2Vals[1] = row2LeftText;
+        const leftCombinedWidth = colWidths.slice(1, 4).reduce((s, w) => s + w, 0);
+        const ht2 = Math.max(32, estimateRowHeightPt([row2LeftText], [leftCombinedWidth]));
+        const row2Xml = row2Vals.map((v, cIdx) => makeCell(`${colLetters[cIdx]}${row2}`, v, cIdx === 0 ? nameStyle : bodyStyle)).join("");
+        sheetRowsXml.push(`<row r="${row2}" ht="${ht2}" customHeight="1">${row2Xml}</row>`);
+
+        mergeRefs.push(`A${row1}:A${row2}`, `B${row2}:D${row2}`, `E${row2}:${lastCol}${row2}`);
       });
 
       const lastRow = Math.max(2, nextSheetRow - 1);
@@ -1494,14 +1530,14 @@
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
   </cellXfs>
   <cellStyles count="1">
     <cellStyle name="Normal" xfId="0" builtinId="0"/>
@@ -1512,10 +1548,10 @@
       const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
-  <dimension ref="A1:G${lastRow}"/>
+  <dimension ref="A1:${lastCol}${lastRow}"/>
   <sheetViews>
     <sheetView workbookViewId="0">
-      <pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>
+      <pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/>
     </sheetView>
   </sheetViews>
   <sheetFormatPr defaultRowHeight="24"/>
