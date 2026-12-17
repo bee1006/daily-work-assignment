@@ -492,12 +492,16 @@ create table if not exists public.staff_roster (
   id text primary key,
   name text not null,
   supervisor boolean not null default true,
+  supervisor_cert_expiry date,
   default_attending boolean not null default true,
   default_noncritical boolean not null default false,
   sort_order integer not null default 0,
   active boolean not null default true,
   updated_at timestamptz not null default now()
 );
+
+alter table public.staff_roster
+  add column if not exists supervisor_cert_expiry date;
 
 alter table public.staff_roster enable row level security;
 

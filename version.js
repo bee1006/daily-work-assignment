@@ -1,6 +1,6 @@
 // 全站統一版本管理、Microsoft/Email 登入、RBAC 權限與 Supabase 團隊雲端同步核心
 (function () {
-  window.APP_VERSION = "V3.8";
+  window.APP_VERSION = "V3.8.1";
   const ADMIN_EMAIL = "u971503@taipower.com.tw";
   const ADMIN_EMAILS = ["u971503@taipower.com.tw", "bee1006@gmail.com"];
   const GUEST_EMAIL = "guest@taipower.local";
@@ -1238,7 +1238,7 @@
     const [rosterRes, attRes, notesRes, accRes] = await Promise.all([
       cloudState.supabase
         .from("staff_roster")
-        .select("id,name,supervisor,default_attending,default_noncritical,sort_order,active")
+        .select("id,name,supervisor,supervisor_cert_expiry,default_attending,default_noncritical,sort_order,active")
         .order("sort_order", { ascending: true }),
       cloudState.supabase
         .from("attendance_records")
@@ -1267,6 +1267,7 @@
       id: r.id,
       name: r.name,
       supervisor: !!r.supervisor,
+      supervisorCertExpiry: r.supervisor_cert_expiry ? String(r.supervisor_cert_expiry).slice(0, 10) : "",
       attending: !!r.default_attending,
       noncritical: !!r.default_noncritical,
       defaultAttending: !!r.default_attending,
@@ -1353,6 +1354,7 @@
       id: s.id,
       name: s.name,
       supervisor: !!s.supervisor,
+      supervisor_cert_expiry: /^\d{4}-\d{2}-\d{2}$/.test(String(s.supervisorCertExpiry || "").trim()) ? String(s.supervisorCertExpiry).trim() : null,
       default_attending: s.defaultAttending !== undefined ? !!s.defaultAttending : true,
       default_noncritical: s.defaultNoncritical !== undefined ? !!s.defaultNoncritical : (s.id === "staff-1"),
       sort_order: idx + 1,
